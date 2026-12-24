@@ -124,10 +124,13 @@ export class SunShadow {
     this.bias = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
   }
   add(src, material, always) { const m = new THREE.Mesh(src.geometry.userData.lite || src.userData.lite || src.geometry, material); m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; this.scene.add(m); this.items.push([src, m, always]); return m; }
+  // between renders the vehicle has moved but its shadow, seen from the vehicle, has not: carry the last map along
+  carry(base) { U.uShMat.value.copy(this.m0).multiply(this.b0).multiply(this.bi.copy(base).invert()); U.uShOn.value = 1; }
+  from(base) { (this.b0 = this.b0 || new THREE.Matrix4()).copy(base); this.bi = this.bi || new THREE.Matrix4(); }
   render(center, e, R = 2.3) {
     const r = this.r, dir = new THREE.Vector3(0, Math.sin(e), -Math.cos(e)); const c = this.cam; c.left = c.bottom = -R; c.right = c.top = R; c.near = 0; c.far = 8; c.position.copy(center).addScaledVector(dir, 4); c.up.set(0, 1, 0); c.lookAt(center); c.updateMatrixWorld(); c.updateProjectionMatrix();
     for (const [s, m, a] of this.items) { m.matrixWorld.copy(s.matrixWorld); let v = s.visible, p = s.parent; while (v && p) { v = p.visible; p = p.parent; } m.visible = a ? !s.userData.noShadow : v; }
     const xr = r.xr.enabled, tgt = r.getRenderTarget(); r.xr.enabled = false; r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, c); r.setRenderTarget(tgt); r.xr.enabled = xr;
-    U.uShMat.value.copy(this.bias).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); U.uShOn.value = 1;
+    U.uShMat.value.copy(this.bias).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); U.uShOn.value = 1; (this.m0 = this.m0 || new THREE.Matrix4()).copy(U.uShMat.value);
   }
 }

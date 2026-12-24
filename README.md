@@ -28,13 +28,15 @@ It also runs on a PC through Quest Link (open the page in Chrome on the PC), whe
 
 Bare hands work too: make a fist and push it like a joystick, and pinch the other hand to boost.
 
+On the ride up, the stick tilts the flyer: keep the white line on the green one.
+
 Boost heats the motors. Spin the wheels in the air to bring the nose up, brake to drop it. The gauge taped to the top of the console is the distance to the dark.
 
 If the motion bothers you, tick **Softer ride** on the start screen. **Start from** jumps to any section.
 
 ## If it stutters
 
-The game watches its own frame rate in the headset and steps quality down when it falls behind, and it remembers that for next time. To force a setting, add `?q=quest`, `?q=ultra` or `?q=phone` to the address.
+The game watches its own frame rate in the headset and steps quality down when it falls behind, and it remembers that for next time. To force a setting, add `?q=quest`, `?q=ultra` or `?q=phone` to the address. Add `?fps` and the checklist on your left cuff shows the frame rate and how many quality steps it has dropped.
 
 ## What is real
 
