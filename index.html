@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dusk to Dust</title>
+<meta name="description" content="Night crosses the Moon at ten miles an hour. Your rover does eleven. A VR drive for Meta Quest 3.">
+<meta name="theme-color" content="#000000">
+<style>
+@font-face { font-family: "Barlow Condensed"; font-weight: 500; font-display: swap; src: url(fonts/barlow-condensed-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "B612 Mono"; font-weight: 400; font-display: swap; src: url(fonts/b612-mono-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "B612 Mono"; font-weight: 700; font-display: swap; src: url(fonts/b612-mono-latin-700-normal.woff2) format("woff2"); }
+:root { --bone: #f4efe4; --dim: #c3bcac; --sun: #f0a94e; --ink: #0a0a0b; --head: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; --mono: "B612 Mono", ui-monospace, Menlo, Consolas, monospace; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; color: var(--bone); overflow: hidden; -webkit-font-smoothing: antialiased; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#shade { position: fixed; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.62) 0, rgba(0,0,0,0) 34%, rgba(0,0,0,0) 46%, rgba(0,0,0,.86) 100%); transition: opacity .8s; }
+#menu { position: fixed; inset: 0; display: grid; grid-template-rows: 1fr auto; padding: max(22px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); overflow: auto; }
+h1 { font: 700 clamp(58px, 15.5vw, 168px)/.84 var(--head); letter-spacing: .015em; margin: 0; text-transform: uppercase; }
+h1 span { display: block; }
+h1 span + span { color: var(--sun); }
+.lede { font: 500 clamp(20px, 3.4vw, 30px)/1.25 var(--head); margin: 16px 0 0; max-width: 19em; color: var(--bone); text-wrap: balance; }
+.low { display: grid; gap: 18px 44px; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-items: end; }
+.go { display: grid; gap: 10px; }
+button, select { font: 600 21px/1 var(--head); letter-spacing: .02em; color: var(--bone); background: rgba(10,10,11,.72); border: 1px solid rgba(244,239,228,.38); border-radius: 3px; padding: 16px 18px; min-height: 52px; cursor: pointer; }
+button.main { background: var(--sun); border-color: var(--sun); color: #1a1206; font-weight: 700; }
+button:disabled { opacity: .45; cursor: default; }
+button:hover:not(:disabled) { border-color: var(--bone); }
+:focus-visible { outline: 3px solid var(--bone); outline-offset: 3px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.row label { font: 400 13px/1.3 var(--mono); color: var(--dim); display: flex; gap: 9px; align-items: center; }
+select { font-size: 18px; padding: 10px 12px; min-height: 44px; }
+input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--sun); margin: 0; }
+#track { height: 3px; background: rgba(244,239,228,.16); overflow: hidden; }
+#bar { height: 100%; background: var(--sun); transform: scaleX(0); transform-origin: 0 50%; transition: transform .25s linear; }
+#status { font: 400 13px/1.5 var(--mono); color: var(--dim); margin: 0; min-height: 1.5em; }
+dl { margin: 0; grid-template-columns: auto 1fr; gap: 6px 16px; font: 400 13px/1.45 var(--mono); max-width: 560px; justify-self: end; }
+dt { color: var(--sun); }
+dd { margin: 0; color: var(--bone); }
+.ready #track { visibility: hidden; }
+dl { display: none; }
+.xr .for-vr, .ready:not(.xr) .for-keys { display: grid; }
+.ready:not(.xr) #vr { display: none; }
+@media (pointer: coarse) { .ready:not(.xr) .for-keys { display: none; } .ready:not(.xr) .for-touch { display: grid; } }
+.playing #menu, .playing #shade { opacity: 0; pointer-events: none; visibility: hidden; }
+#play { position: fixed; inset: 0; pointer-events: none; visibility: hidden; }
+.playing #play { visibility: visible; }
+#hud { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); display: flex; flex-wrap: wrap; gap: 4px 18px; max-width: calc(100% - 96px); font: 400 13px/1.5 var(--mono); text-shadow: 0 0 6px #000, 0 0 2px #000; }
+#hud i { font-style: normal; color: var(--dim); margin-right: 7px; }
+#hud .warn { color: var(--sun); }
+#caption { position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%); width: min(620px, 88vw); text-align: center; font: 600 clamp(18px, 2.7vw, 24px)/1.25 var(--head); background: rgba(6,6,7,.70); padding: 10px 16px; border-radius: 4px; opacity: 0; transition: opacity .2s; }
+#caption b { display: block; font-size: .62em; letter-spacing: .1em; color: var(--sun); margin-bottom: 2px; }
+#caption b[data-w=H] { color: #8fd0ff; } #caption b[data-w=O] { color: #b9e59a; }
+#play button { pointer-events: auto; position: absolute; min-height: 44px; }
+#quit { top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); font-size: 16px; padding: 10px 12px; }
+#boost, #wipe { display: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+#boost { right: max(18px, env(safe-area-inset-right)); bottom: max(26px, env(safe-area-inset-bottom)); width: 96px; height: 96px; border-radius: 50%; border-color: var(--sun); color: var(--sun); }
+#wipe { right: max(24px, env(safe-area-inset-right)); bottom: calc(max(26px, env(safe-area-inset-bottom)) + 112px); font-size: 17px; }
+@media (pointer: coarse) { #boost, #wipe { display: block; } #caption { bottom: 27%; } }
+@media (max-width: 860px) { .low { grid-template-columns: 1fr; } dl { justify-self: start; } #shade { background: linear-gradient(180deg, rgba(0,0,0,.66) 0, rgba(0,0,0,0) 40%, rgba(0,0,0,.35) 52%, rgba(0,0,0,.9) 100%); } }
+@media (max-height: 560px) and (orientation: landscape) { h1 { font-size: 64px; } h1 span { display: inline; } h1 { white-space: nowrap; } .lede { margin-top: 6px; font-size: 19px; max-width: none; } .low { grid-template-columns: minmax(0, 320px) 1fr; } #shade { background: linear-gradient(90deg, rgba(0,0,0,.80) 0, rgba(0,0,0,.62) 36%, rgba(0,0,0,0) 62%), linear-gradient(180deg, rgba(0,0,0,0) 50%, rgba(0,0,0,.8) 100%); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="The surface of the Moon"></canvas>
+<div id="shade"></div>
+<main id="menu">
+  <header>
+    <h1><span>Dusk</span> <span>to Dust</span></h1>
+    <p class="lede">Night crosses the Moon at ten miles an hour. Your rover does eleven.</p>
+  </header>
+  <div class="low">
+    <div class="go">
+      <div id="track"><div id="bar"></div></div>
+      <p id="status" role="status">Loading</p>
+      <button id="vr" class="main" type="button" disabled>Enter VR</button>
+      <button id="flat" type="button" disabled>Drive on this screen</button>
+      <div class="row">
+        <label for="from">Start from <select id="from"></select></label>
+        <label for="caps"><input type="checkbox" id="caps" checked> Captions</label>
+        <label for="soft"><input type="checkbox" id="soft"> Softer ride</label>
+      </div>
+    </div>
+    <dl class="for-vr">
+      <dt>Drive</dt><dd>Either thumbstick</dd>
+      <dt>Boost</dt><dd>Either trigger</dd>
+      <dt>Cruise</dt><dd>A or X holds the throttle for you</dd>
+      <dt>Lamps</dt><dd>B or Y. They also come on by themselves.</dd>
+      <dt>Wipe visor</dt><dd>Swipe your hand across your face</dd>
+      <dt>Recenter</dt><dd>Hold a thumbstick down</dd>
+      <dt>Bare hands</dt><dd>Make a fist and push it like a joystick. Pinch the other hand to boost.</dd>
+    </dl>
+    <dl class="for-keys">
+      <dt>Drive</dt><dd>W A S D or the arrow keys</dd>
+      <dt>Look</dt><dd>Drag the mouse</dd>
+      <dt>Boost</dt><dd>Space</dd>
+      <dt>Cruise</dt><dd>C holds the throttle for you</dd>
+      <dt>Wipe visor</dt><dd>E</dd>
+      <dt>Lamps</dt><dd>F. They also come on by themselves.</dd>
+    </dl>
+    <dl class="for-touch">
+      <dt>Drive</dt><dd>Drag anywhere on the left half</dd>
+      <dt>Look</dt><dd>Drag on the right half</dd>
+      <dt>Boost</dt><dd>Hold the Boost button</dd>
+    </dl>
+  </div>
+</main>
+<div id="play">
+  <div id="hud" aria-live="off"></div>
+  <div id="caption" role="log"></div>
+  <button id="quit" type="button">Quit</button>
+  <button id="wipe" type="button">Wipe</button>
+  <button id="boost" type="button">Boost</button>
+</div>
+<script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+// One set of controls from three sources: headset controllers, bare hands, keyboard/mouse/touch.
+import * as THREE from 'three';
+const UP = new THREE.Vector3(0, 1, 0);
+export class Input {
+  constructor(renderer, canvas) {
+    this.r = renderer; this.x = 0; this.y = 0; this.boost = 0; this.lamp = false; this.go = false; this.recenter = false; this.cruise = false; this.look = { yaw: 0, pitch: -.12 }; this.keys = new Set(); this.hands = [null, null].map(() => ({ on: false, p: new THREE.Vector3(), q: new THREE.Quaternion(), grip: .15, src: null, stick: 0 })); this.held = 0; this.pb = {}; this.t = { stick: null, look: null, boost: false }; this.wipeKey = false;
+    addEventListener('keydown', e => { if (e.repeat) return; this.keys.add(e.code); if (e.code === 'KeyF') this.lamp = true; if (e.code === 'KeyC') this.cruise = !this.cruise; if (e.code === 'Enter' || e.code === 'Space') this.go = true; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && this.live) e.preventDefault(); }); addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => this.keys.clear());
+    canvas.addEventListener('pointerdown', e => { if (!this.live) return; canvas.setPointerCapture(e.pointerId); if (e.pointerType === 'touch' && e.clientX < innerWidth * .45 && !this.t.stick) this.t.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; else if (!this.t.look) this.t.look = { id: e.pointerId, x: e.clientX, y: e.clientY }; this.go = true; });
+    canvas.addEventListener('pointermove', e => { const s = this.t.stick, l = this.t.look; if (s && s.id === e.pointerId) { s.dx = Math.max(-1, Math.min(1, (e.clientX - s.x) / 60)); s.dy = Math.max(-1, Math.min(1, (e.clientY - s.y) / 60)); } else if (l && l.id === e.pointerId) { const k = .0042; this.look.yaw -= (e.clientX - l.x) * k; this.look.pitch = Math.max(-1.3, Math.min(1.2, this.look.pitch - (e.clientY - l.y) * k)); this.look.yaw = Math.max(-2.9, Math.min(2.9, this.look.yaw)); l.x = e.clientX; l.y = e.clientY; } });
+    const up = e => { if (this.t.stick && this.t.stick.id === e.pointerId) this.t.stick = null; if (this.t.look && this.t.look.id === e.pointerId) this.t.look = null; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  }
+  // returns raw stick values; positive y is forward
+  poll(dt, frame, ref) {
+    let x = 0, y = 0, b = 0; const K = this.keys; for (const h of this.hands) { h.on = false; h.stick = 0; }
+    const s = this.r.xr.getSession();
+    if (s && frame) {
+      for (const src of s.inputSources) {
+        const i = src.handedness === 'left' ? 0 : src.handedness === 'right' ? 1 : -1; if (i < 0) continue; const H = this.hands[i]; H.src = src;
+        if (src.hand) { const w = frame.getJointPose && frame.getJointPose(src.hand.get('wrist'), ref), th = w && frame.getJointPose(src.hand.get('thumb-tip'), ref), ix = w && frame.getJointPose(src.hand.get('index-finger-tip'), ref), md = w && frame.getJointPose(src.hand.get('middle-finger-tip'), ref); if (!w) continue; H.on = true; H.bare = true; const t = w.transform; H.p.copy(t.position); H.q.copy(t.orientation); if (ix && th) { const d = Math.hypot(ix.transform.position.x - th.transform.position.x, ix.transform.position.y - th.transform.position.y, ix.transform.position.z - th.transform.position.z); if (d < .022) b = 1; } if (md) { const d = H.p.distanceTo(md.transform.position); H.grip = Math.max(0, Math.min(1, (.17 - d) / .08)); }
+          // no controller: make a fist anywhere and push it like the T-handle; pinch the other hand to boost
+          if (H.grip > .62) { const an = H.anchor || (H.anchor = H.p.clone()), v = H.p.clone().sub(an).applyAxisAngle(UP, -(this.yaw0 || 0)), k = q => { q /= .085; const a = Math.abs(q); return a < .16 ? 0 : Math.sign(q) * Math.min(1, (a - .16) / .84); }, X = k(v.x), Y = k(-v.z); H.stick = Math.hypot(X, Y); if (Math.abs(X) > Math.abs(x)) x = X; if (Math.abs(Y) > Math.abs(y)) y = Y; const far = v.length(); if (far > .13) an.lerp(H.p, 1 - .13 / far); } else if (H.grip < .45) H.anchor = null;
+          const pn = 'pinch' + i, now = ix && th && b > 0; if (now && !this.pb[pn]) this.go = true; this.pb[pn] = now; continue; }
+        const sp = src.gripSpace || src.targetRaySpace, p = sp && frame.getPose(sp, ref); if (p) { H.on = true; H.bare = false; H.p.copy(p.transform.position); H.q.copy(p.transform.orientation); }
+        const g = src.gamepad; if (!g) continue; const ax = g.axes.length > 3 ? [g.axes[2], g.axes[3]] : [g.axes[0] || 0, g.axes[1] || 0], dz = v => Math.abs(v) < .12 ? 0 : (v - Math.sign(v) * .12) / .88; const X = dz(ax[0]), Y = -dz(ax[1]); H.stick = Math.hypot(X, Y); if (Math.abs(X) > Math.abs(x)) x = X; if (Math.abs(Y) > Math.abs(y)) y = Y; const tr = g.buttons[0] ? g.buttons[0].value : 0, sq = g.buttons[1] ? g.buttons[1].value : 0; b = Math.max(b, tr > .15 ? Math.min(1, tr * 1.2) : 0); H.grip = Math.max(.12, tr * .8, sq); const hit = (k, n) => { const v = g.buttons[n] && g.buttons[n].pressed, q = i + k, o = this.pb[q]; this.pb[q] = v; return v && !o; }; if (hit('a', 4)) this.cruise = !this.cruise; if (hit('b', 5)) this.lamp = true; if (hit('t', 0) || hit('s', 1)) this.go = true; if (g.buttons[3] && g.buttons[3].pressed) { this.held += dt; if (this.held > .7) { this.recenter = true; this.held = -9; } } else if (i === 1 && !(g.buttons[3] && g.buttons[3].pressed)) this.held = Math.max(0, this.held < 0 ? 0 : this.held - dt * 2);
+      }
+    }
+    if (K.has('KeyW') || K.has('ArrowUp')) y = 1; if (K.has('KeyS') || K.has('ArrowDown')) y = -1; if (K.has('KeyA') || K.has('ArrowLeft')) x = -1; if (K.has('KeyD') || K.has('ArrowRight')) x = 1; if (K.has('ShiftLeft') || K.has('ShiftRight') || K.has('Space')) b = 1; this.wipeKey = K.has('KeyE') || this.t.wipe; const t = this.t.stick; if (t) { x = t.dx; y = -t.dy; } if (this.t.boost) b = 1; if (y < -.2) this.cruise = false; if (this.cruise && y < .9) y = 1; this.x = x; this.y = y; this.boost = b;
+  }
+  pulse(i, a, ms) { const s = this.hands[i].src, g = s && s.gamepad; const h = g && (g.hapticActuators && g.hapticActuators[0] || g.vibrationActuator); try { if (h && h.pulse) h.pulse(Math.min(1, a), ms); } catch (e) { /* no haptics */ } }
+  rumble(a, ms) { this.pulse(0, a, ms); this.pulse(1, a, ms); }
+}

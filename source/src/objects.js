@@ -1,0 +1,133 @@
+import * as THREE from 'three';
+import { U, mat, VS_HEAD, rawTex, upload } from './gfx.js';
+import { loadBin } from './terrain-core.js';
+export const OU = { uDet: { value: null }, uShade: { value: new THREE.Vector4(-1e3, 0, 0, .05) }, uShadeC: { value: new THREE.Vector3() }, uDust: { value: .35 }, uGround: { value: new THREE.Color(.016, .0152, .0142) }, uObjSun: { value: .27 }, uCrew: { value: new THREE.Vector4(0, .5, .85, .03) }, uEnv: { value: null }, uEnvOn: { value: 0 }, uEnvE: { value: 1 }, uFoot: { value: 0 }, uFrost: { value: 0 }, uTint: { value: 1 } };
+
+export async function loadParts(url, onBytes, mid) {
+  const raw = await loadBin(url, onBytes), dv = new DataView(raw.buffer, raw.byteOffset), jl = dv.getUint32(0, true), head = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + jl))), o = raw.byteOffset + 4 + jl, out = { extra: head.extra };
+  const slice = (off, n, C) => new C(raw.buffer.slice(o + off, o + off + n * C.BYTES_PER_ELEMENT));
+  for (const h of head.parts) {
+    const g = new THREE.BufferGeometry(), at = {}; for (const [k, off, sz, ty] of h.attr) at[k] = slice(off, h.nv * sz, { u2: Uint16Array, i2: Int16Array, u1: Uint8Array, f4: Float32Array, i1: Int8Array }[ty]);
+    const dec = (q) => { const p = new Float32Array(h.nv * 3); for (let i = 0; i < h.nv * 3; i++) p[i] = q[i] / 65535 * h.size[i % 3] + h.min[i % 3]; return p; };
+    const nrm = (q) => { const n = new Int8Array(h.nv * 4); for (let i = 0; i < h.nv; i++) { let x = q[i * 2] / 32767, y = q[i * 2 + 1] / 32767, z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const a = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1), b = (1 - Math.abs(x)) * (y >= 0 ? 1 : -1); x = a; y = b; } const l = 127 / Math.hypot(x, y, z); n[i * 4] = Math.round(x * l); n[i * 4 + 1] = Math.round(y * l); n[i * 4 + 2] = Math.round(z * l); } return n; };
+    g.setAttribute('position', new THREE.BufferAttribute(dec(at.position), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm(at.oct), 4, true));
+    const uv = new Float32Array(h.nv * 2); for (let i = 0; i < uv.length; i++) uv[i] = at.uv[i] / 512; g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('col', new THREE.BufferAttribute(at.col, 4, true)); g.setAttribute('par', new THREE.BufferAttribute(at.par, 4, true));
+    if (at.pos2) { g.setAttribute('pos2', new THREE.BufferAttribute(dec(at.pos2), 3)); g.setAttribute('nrm2', new THREE.BufferAttribute(nrm(at.oct2), 4, true)); }
+    if (at.wt) g.setAttribute('wt', new THREE.BufferAttribute(at.wt, 4, true));
+    const m3 = mid && h.idx3; g.setIndex(new THREE.BufferAttribute(slice(m3 ? h.idx3 : h.idx, m3 ? h.ni3 : h.ni, h.i32 ? Uint32Array : Uint16Array), 1)); g.computeBoundingSphere(); let gs = null; if (h.idx2) { gs = new THREE.BufferGeometry(); for (const k in g.attributes) gs.setAttribute(k, g.attributes[k]); gs.setIndex(new THREE.BufferAttribute(slice(h.idx2, h.ni2, h.i32 ? Uint32Array : Uint16Array), 1)); gs.boundingSphere = g.boundingSphere; } g.userData.lite = gs; out[h.name] = { g, pivot: new THREE.Vector3(...h.pivot), h };
+  }
+  return out;
+}
+const VS = VS_HEAD + /* glsl */`in vec3 position; in vec4 normal; in vec2 uv; in vec4 col,par; out vec3 vP,vN,vO; out vec2 vUv; out vec4 vC; out vec2 vR; flat out float vD;
+#ifdef INST
+in mat4 iM;
+#endif
+#ifdef BONES
+in vec4 wt; uniform mat4 uB[BONES];
+#endif
+#ifdef MORPH
+in vec3 pos2; in vec4 nrm2; uniform float uMorph;
+#endif
+#ifdef WHIP
+uniform vec3 uWhip;
+#endif
+void main(){ vec3 p=position,n=normal.xyz;
+#ifdef MORPH
+ p=mix(p,pos2,uMorph); n=mix(n,nrm2.xyz,uMorph);
+#endif
+ vO=p; mat4 M=modelMatrix;
+#ifdef INST
+ M=M*iM;
+#endif
+#ifdef BONES
+ mat4 B=uB[0]*wt.x+uB[1]*wt.y
+ #if BONES>2
+ +uB[2]*wt.z
+ #endif
+ #if BONES>3
+ +uB[3]*wt.w
+ #endif
+ ; p=(B*vec4(p,1.)).xyz; n=mat3(B)*n;
+#endif
+#ifdef WHIP
+ float b=p.y*p.y*.42; p.x+=uWhip.x*b+sin(uWhip.z*9.+p.z*14.)*.012*smoothstep(0.,.3,p.z); p.z+=uWhip.y*b;
+#endif
+ vec4 P=M*vec4(p,1.); vP=P.xyz; vN=normalize(mat3(M)*n); vUv=uv; vC=col; vR=par.xy; vD=floor(par.z*255.+.5); gl_Position=projectionMatrix*(viewMatrix*P); }`;
+export const OBJ = /* glsl */`
+in vec3 vP,vN,vO; in vec2 vUv; in vec4 vC; in vec2 vR; flat in float vD;
+uniform sampler2DArray uDet; uniform vec4 uShade,uCrew; uniform vec3 uShadeC,uGround; uniform float uDust,uObjSun,uEnvOn,uFoot,uFrost,uTint,uEnvE; uniform samplerCube uEnv;
+float sunOn(vec3 P){ float h=uShade.x+uShade.y*(P.x-uShadeC.x)+uShade.z*(P.z-uShadeC.z); return clamp((P.y-h)/uShade.w+.5,0.,1.); }
+vec3 envA(vec3 R,float rough){ float h=smoothstep(-rough*.9-.02,rough*.9+.02,R.y+.015); float az=.5-.5*R.z/max(length(R.xz),.05); vec3 g=uGround*(1.5-1.0*az)*(1.-.45*smoothstep(0.,-.8,R.y)); vec3 s=uFill*1.4+uEarthCol*8.*pow(max(dot(R,uEarthDir),0.),mix(300.,3.,rough)); return mix(g,s,h); }
+float ggx(float nh,float a){ float a2=a*a; float d=nh*nh*(a2-1.)+1.; return a2/(3.1416*d*d+1e-5); }
+vec3 shadeObj(vec3 P,vec3 N,vec3 V,vec3 A,float rough,float metal,float ao,float self){
+  float t=sunTan(-P.z)+dip(P.y); vec3 L=sunDir(t); float nl=dot(N,L); float v=self*sunOn(P); vec3 F0=mix(vec3(.04),A,metal); vec3 Dc=A*(1.-metal); vec3 c=vec3(0.); float a=max(rough*rough,.02); float nv=max(dot(N,V),.05);
+  if(nl>0.&&v>0.){ vec3 H=normalize(L+V); float nh=max(dot(N,H),0.); vec3 F=F0+(1.-F0)*pow(1.-max(dot(V,H),0.),5.); float vis=.25/(mix(nl,1.,a*.5)*mix(nv,1.,a*.5)); c+=(Dc+min(F*ggx(nh,a)*vis*3.1416,vec3(30.)))*nl*v*uObjSun*uSunI; }
+  vec3 up=uGround*(.55-.55*N.y)+uFill*2.2*(.5+.5*N.y); vec3 cr=normalize(uCrew.xyz); c+=Dc*ao*(up+vec3(1.,.97,.92)*uCrew.w*max(dot(N,cr)*.8+.2,0.));
+  vec3 ec=uEarthCol*2.4; float el=max(dot(N,uEarthDir),0.); c+=(Dc+F0*pow(max(dot(normalize(uEarthDir+V),N),0.),mix(200.,6.,rough))*2.)*ec*el*mix(ao,1.,.4);
+  vec3 R=reflect(-V,N); vec3 Fr=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.); c+=Fr*envA(R,rough)*ao*(1.+.6*metal);
+  if(uLamp.w>0.){ vec3 l=lampLight(P)*.45; vec3 ld=lampDir(P); c+=(Dc+F0*.3)*l*max(dot(N,ld),0.); }
+  if(uFlash.w>0.){ vec3 l,f=flashLight(P,l); c+=(Dc+F0)*f*max(dot(N,l),0.)*.6; }
+  return c; }
+vec3 bump(vec3 N,vec2 s){ vec3 a=dFdx(vP),b=dFdy(vP); vec2 u=dFdx(vUv),v=dFdy(vUv); vec3 b2=cross(b,N),a2=cross(N,a); vec3 T=b2*u.x+a2*v.x,B=b2*u.y+a2*v.y; float i=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-12)); return normalize(N-(T*s.x+B*s.y)*i); }
+`;
+const FS = OBJ + /* glsl */`
+#ifdef FACE
+uniform sampler2D uFace; uniform vec4 uFaceR; uniform float uGlow;
+#endif
+void main(){ vec3 V=cameraPosition-vP; float dist=length(V); V/=dist; vec3 N=normalize(vN); 
+ #ifdef TWO
+ if(!gl_FrontFacing) N=-N;
+ #endif
+ vec3 A=vC.rgb*vC.rgb; float rough=vR.x,metal=vR.y,ao=vC.a; 
+ #ifdef VISOR
+ { if(dot(N,V)<0.) N=-N; float nv=max(dot(N,V),0.); vec3 R=reflect(-V,N); vec3 e=envA(R,.03); if(uEnvOn>.5){ vec4 q=textureLod(uEnv,R,0.); vec3 x=q.rgb*q.rgb/uEnvE; e=uEnvOn>1.5?mix(e,x,q.a):x; } vec3 g=mix(vec3(.95,.60,.22),vec3(1.,.86,.62),pow(1.-nv,3.)); float t=sunTan(-vP.z)+dip(vP.y); vec3 L=sunDir(t); float v=sunOn(vP)*roverShade(vP,.004); float s=max(dot(R,L),0.); vec3 c=e*g*(.75+.6*pow(1.-nv,3.)); c+=g*uObjSun*uSunI*v*(pow(s,900.)*60.+pow(s,60.)*.9+.05*max(dot(N,L),0.)); vec4 n=texture(uDet,vec3(vO.xy*4.,8.)); float du=clamp(uDust*(n.g*1.8-.55)+uDust*.25*smoothstep(.0,-.15,vO.y-.70),0.,.6); c=mix(c,SOIL*.10*(uObjSun*uSunI*v*max(dot(N,L),0.)+uGround*.6),du); if(uLamp.w>0.) c+=g*.02*lampLight(vP); oC=vec4(finish(c),1.); return; }
+ #endif
+ #ifdef FACE
+ vec2 fu=vUv*uFaceR.xy+uFaceR.zw;
+ #ifdef PATCH
+ fu=vec2((atan(vO.y,vO.x)+.10)/.90,(vO.z+.106)/.046); if(fu.x<0.||fu.y<0.||fu.x>1.||fu.y>1.) discard;
+ #endif
+ vec3 f=texture(uFace,fu).rgb; vec3 E=f*f*smoothstep(.45,.9,max(f.r,f.g))*uGlow; A=f*f; rough=.5; metal=0.;
+ vec3 c=shadeObj(vP,N,V,A,rough,metal,ao,roverShade(vP,.004))+E*vec3(.45,1.,.75); oC=vec4(finish(c),1.);
+ #else
+ vec4 d=texture(uDet,vec3(vUv,vD)); 
+ #ifdef MESHA
+ float cov=d.a; cov=(cov-.5)/max(fwidth(cov),.0001)+.5; cov=mix(clamp(cov,0.,1.),.62,smoothstep(.10,.35,length(fwidth(vUv))*6.)); if(cov<.04) discard; 
+ #else
+ float cov=1.; rough=clamp(rough+(d.a-.5)*1.1,.06,1.);
+ #endif
+ float fade=(1.-smoothstep(4.,16.,dist)*.8)*(vD>3.5&&vD<4.5?.55:1.); N=bump(N,(d.xy-.5)*2.*fade); A*=clamp(.35+1.3*d.b,.0,1.6);
+ if(vD>3.5&&vD<4.5&&dist<3.5){ vec4 w=texture(uDet,vec3(vUv*4.6,1.)); float k=1.-smoothstep(1.2,3.5,dist); N=bump(N,(w.xy-.5)*1.5*k); A*=mix(1.,.62+.76*w.b,k); }
+ #ifdef STRIPE
+ { float e=fwidth(vO.z)+1e-5; float m=smoothstep(-.205-e,-.205+e,vO.z)*(1.-smoothstep(-.175-e,-.175+e,vO.z)); A=mix(A,A*vec3(.72,.055,.055),m); }
+ #endif
+ vec4 n=texture(uDet,vec3(vO.xz*.9+vO.y*vec2(.61,.37),8.)); float low=1.-smoothstep(.1,1.5,vP.y-uFoot); float du=clamp(uDust*(.35+1.5*smoothstep(-.1,.85,N.y)+1.3*low)*(.35+1.5*n.r*n.g*2.)+ (1.-ao)*.25*uDust-.06,0.,.93);
+ A=mix(A,SOIL*.105,du); rough=mix(rough,1.,du); metal*=1.-du; if(uFrost>0.){ float fr=uFrost*smoothstep(.25,.75,n.g*.7+n.b*.5); A=mix(A,vec3(.55,.6,.66),fr*.55); rough=mix(rough,.6,fr); }
+ vec3 c=shadeObj(vP,N,V,A*uTint,rough,metal,ao,roverShade(vP+normalize(vN)*.014,.004)); oC=vec4(finish(c),cov);
+ #endif
+}`;
+export function objMat(defs = {}, uniforms = {}, opts = {}) { return mat({ name: 'obj ' + Object.keys(defs).join('+'), vs: VS, fs: FS, defines: defs, uniforms: { ...OU, ...uniforms }, opts }); }
+const D_VS = VS_HEAD + VS.slice(VS_HEAD.length).replace('gl_Position=projectionMatrix*(viewMatrix*P);', 'gl_Position=projectionMatrix*(viewMatrix*P);');
+export function depthMat(defs = {}, uniforms = {}) { return mat({ name: 'depth ' + Object.keys(defs).join('+'), vs: D_VS, fs: 'void main(){ oC=vec4(1.); }', defines: defs, uniforms: { ...uniforms }, opts: { side: THREE.DoubleSide, colorWrite: false } }); }
+
+export async function loadDetail(renderer, base) {
+  const N = 512, L = 9, get = async f => { const r = await fetch(base + f), b = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); const c = document.createElement('canvas'); c.width = N; c.height = N * L; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); return x.getImageData(0, 0, N, N * L).data; };
+  const [rgb, a] = await Promise.all([get('detail_rgb.webp'), get('detail_a.webp')]); for (let i = 0; i < a.length; i += 4) rgb[i + 3] = a[i];
+  const gl = renderer.getContext(), t = rawTex(renderer, { array: true, w: N, h: N, layers: L, ifmt: 'RGBA8', fmt: 'RGBA', type: 'UNSIGNED_BYTE', levels: 10, wrap: 'REPEAT', aniso: 4 });
+  for (let l = 0; l < L; l++) upload(renderer, t, new Uint8Array(rgb.buffer, l * N * N * 4, N * N * 4), 0, l); renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, t.userData.gl); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); OU.uDet.value = t; return t;
+}
+
+// one tight sun-aligned shadow map that follows the crew and vehicle
+export class SunShadow {
+  constructor(renderer, size) {
+    this.r = renderer; this.size = size; const dt = new THREE.DepthTexture(size, size, THREE.UnsignedIntType); dt.compareFunction = THREE.LessEqualCompare; dt.minFilter = dt.magFilter = THREE.LinearFilter; this.rt = new THREE.WebGLRenderTarget(size, size, { depthTexture: dt, depthBuffer: true, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); U.uShMap.value = dt; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 10); this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = false; this.items = [];
+    this.bias = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
+  }
+  add(src, material, always) { const m = new THREE.Mesh(src.geometry.userData.lite || src.userData.lite || src.geometry, material); m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; this.scene.add(m); this.items.push([src, m, always]); return m; }
+  render(center, e, R = 2.3) {
+    const r = this.r, dir = new THREE.Vector3(0, Math.sin(e), -Math.cos(e)); const c = this.cam; c.left = c.bottom = -R; c.right = c.top = R; c.near = 0; c.far = 8; c.position.copy(center).addScaledVector(dir, 4); c.up.set(0, 1, 0); c.lookAt(center); c.updateMatrixWorld(); c.updateProjectionMatrix();
+    for (const [s, m, a] of this.items) { m.matrixWorld.copy(s.matrixWorld); let v = s.visible, p = s.parent; while (v && p) { v = p.visible; p = p.parent; } m.visible = a ? !s.userData.noShadow : v; }
+    const xr = r.xr.enabled, tgt = r.getRenderTarget(); r.xr.enabled = false; r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, c); r.setRenderTarget(tgt); r.xr.enabled = xr;
+    U.uShMat.value.copy(this.bias).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); U.uShOn.value = 1;
+  }
+}

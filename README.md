@@ -1,0 +1,69 @@
+# Dusk to Dust
+
+Night crosses the Moon at ten miles an hour. Your rover does eleven.
+
+It is Christmas Eve, 1989. Your lander is dead, the way home is a two-seat rocket on a hill two miles west, and the sun is going down behind you. Stay ahead of the dark. If you fall behind, you can catch the sun and make it rise again.
+
+A VR drive for the Meta Quest 3, played sitting down. About 15 minutes. No downloads, plug-ins or app store: it runs in the headset's own browser.
+
+## Play it
+
+1. In this repository, open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, then `main` and `/ (root)`, and save.
+2. Give it a minute or two. The address will be `https://ccaldron.github.io/dusk-to-dust/`.
+3. Open that address in the Quest browser and press **Enter VR**.
+
+It also runs on a PC through Quest Link (open the page in Chrome on the PC), where it switches to finer terrain, more boulders, more dust and sharper reflections. Without a headset you can still drive it on a phone or a monitor.
+
+## Controls
+
+| | Headset | Keyboard | Touchscreen |
+|---|---|---|---|
+| Drive and steer | Either thumbstick | W A S D or arrows | Drag on the left half |
+| Boost | Either trigger | Space | Boost button |
+| Hold the throttle | A or X | C | |
+| Wipe the visor | Swipe your hand across your face | E | Wipe button |
+| Lamps | B or Y (they also come on by themselves) | F | |
+| Look around | Your head | Drag the mouse | Drag on the right half |
+| Recenter | Hold a thumbstick down | | |
+
+Bare hands work too: make a fist and push it like a joystick, and pinch the other hand to boost.
+
+Boost heats the motors. Spin the wheels in the air to bring the nose up, brake to drop it. The gauge taped to the top of the console is the distance to the dark.
+
+If the motion bothers you, tick **Softer ride** on the start screen. **Start from** jumps to any section.
+
+## If it stutters
+
+The game watches its own frame rate in the headset and steps quality down when it falls behind, and it remembers that for next time. To force a setting, add `?q=quest`, `?q=ultra` or `?q=phone` to the address.
+
+## What is real
+
+- The place is the Marius Hills (14° N, 56° W), where there really is a lava tube with a skylight, and local sunset there really did fall on 24 December 1989, about 6 p.m. in Houston. The stars, the Milky Way and the Earth hang where they did that evening.
+- At that latitude the edge of night really does move at a little over nine miles an hour. The game rounds up.
+- Gravity is a sixth of ours. Dust has no air to hang in, so every grain flies a clean arc and drops.
+- Shadows are worked out from the terrain itself for the exact height of the sun, which is why they stretch as you drive.
+
+The terrain is invented, not surveyed. So is the crew.
+
+## Credits
+
+- Lunar module: NASA 3D Resources (public domain), remeshed and repainted.
+- Star positions: d3-celestial by Olaf Frohn (BSD-3-Clause). Milky Way: NASA/Goddard Tycho star map.
+- Earth: Natural Earth III by Tom Patterson, by way of webgl-earth.
+- Voices: Kokoro text to speech (Apache-2.0).
+- Lettering: Barlow Condensed by Jeremy Tribby and B612 Mono by Airbus (SIL Open Font License).
+- three.js (MIT).
+- Everything else (terrain, rover, spacesuits, flyer, music, radio effects, words) was made for this game.
+
+## Changing it
+
+The code that builds the page is in `source/`. With Node installed:
+
+```
+cd source
+ln -s .. public
+npm install
+node tools/build.mjs
+```
+
+`source/src/main.js` holds the game itself, `source/src/story.js` the timing of the radio play, `source/gen` the terrain generator and `source/models` the scripts that build the vehicles and suits.

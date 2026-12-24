@@ -1,0 +1,4 @@
+node_modules/
+source/public
+source/package-lock.json
+__pycache__/
