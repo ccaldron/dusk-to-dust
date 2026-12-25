@@ -5,10 +5,10 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _x = V(), _y = V(
 function basis(m, d, u, o) { _z.copy(d).negate().normalize(); _x.crossVectors(u, _z).normalize(); _y.crossVectors(_z, _x); return m.makeBasis(_x, _y, _z).setPosition(o); }
 export class Arm {
   constructor(parts, body, side, mats, shadow, player) {
-    this.side = side; const X = parts.extra; this.S = V(...X.shoulder); this.u = X.upper; this.f = X.fore; this.B = [new THREE.Matrix4(), new THREE.Matrix4()]; const ub = { uB: { value: this.B } }, m = objMat(player ? { BONES: 2, STRIPE: 1 } : { BONES: 2 }, ub);
+    this.side = side; const X = parts.extra; this.S = V(...X.shoulder); this.u = X.upper; this.f = X.fore; this.B = [new THREE.Matrix4(), new THREE.Matrix4()]; const ub = { uB: { value: this.B } }, df = mats.defs || {}, un = mats.unis || {}, m = objMat(player ? { BONES: 2, STRIPE: 1, ...df } : { BONES: 2, ...df }, { ...ub, ...un });
     this.g = new THREE.Group(); this.g.scale.x = side; body.add(this.g); const add = (g, mt, p = this.g) => { const q = new THREE.Mesh(g, mt); q.frustumCulled = false; q.renderOrder = 0; p.add(q); return q; };
-    this.sleeve = add(parts.arm.g, m);  if (side < 0 && mats.flag) this.patch = add(parts.armpatch.g, objMat({ BONES: 2, FACE: 1, PATCH: 1 }, { ...ub, uFace: { value: mats.flag }, uFaceR: { value: new THREE.Vector4(1, 1, 0, 0) }, uGlow: { value: 0 } }));
-    this.hand = new THREE.Group(); this.hand.matrixAutoUpdate = false; this.g.add(this.hand); this.wrist = new THREE.Group(); this.wrist.matrixAutoUpdate = false; this.g.add(this.wrist); this.morph = { value: 0 }; const gm = objMat({ MORPH: 1 }, { uMorph: this.morph }); this.glove = add(parts.glove.g, gm, this.hand); this.cuff = add(parts.cuff.g, mats.solid, this.wrist);
+    this.sleeve = add(parts.arm.g, m);  if (side < 0 && mats.flag) this.patch = add(parts.armpatch.g, objMat({ BONES: 2, FACE: 1, PATCH: 1, ...df }, { ...ub, ...un, uFace: { value: mats.flag }, uFaceR: { value: new THREE.Vector4(1, 1, 0, 0) }, uGlow: { value: 0 } }));
+    this.hand = new THREE.Group(); this.hand.matrixAutoUpdate = false; this.g.add(this.hand); this.wrist = new THREE.Group(); this.wrist.matrixAutoUpdate = false; this.g.add(this.wrist); this.morph = { value: 0 }; const gm = objMat({ MORPH: 1, ...df }, { uMorph: this.morph, ...un }); this.glove = add(parts.glove.g, gm, this.hand); this.cuff = add(parts.cuff.g, mats.solid, this.wrist);
     if (shadow) { shadow.add(this.sleeve, depthMat({ BONES: 2 }, ub)); shadow.add(this.glove, depthMat({ MORPH: 1 }, { uMorph: this.morph })); shadow.add(this.cuff, mats.depth); }
     this.w = V(.22, .1, -.35); this.q = new THREE.Quaternion(); this.pole = V(.55, -1, .25); this.solve();
   }

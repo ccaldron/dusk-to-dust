@@ -6,7 +6,7 @@ It is Christmas Eve, 1989. Your lander is dead, the way home is a two-seat rocke
 
 Then there is the matter of the ship, which is close, but not close enough.
 
-A VR adventure for the Meta Quest 3, played sitting down. About 25 minutes. No downloads, plug-ins or app store: it runs in the headset's own browser.
+A VR adventure for the Meta Quest 3, played sitting down. About 30 minutes. No downloads, plug-ins or app store: it runs in the headset's own browser.
 
 ## Play it
 
@@ -45,6 +45,15 @@ On the ride up, the stick tilts the flyer: keep the white line on the green one.
 
 If you run out of gas or drift too far, Boone reels you in and you start over with a full tank.
 
+**Splashdown** needs two things from you:
+
+| | Headset | Keyboard | Touchscreen |
+|---|---|---|---|
+| Keep the white line on the green | Either stick, up and down | W and S | Drag up and down on the left half |
+| Parachutes, twice | Grab the striped handle and pull | Space | Tap |
+
+The screen in front of you shows how far you landed from the ship. After that there is nothing left to do but wave.
+
 Boost heats the motors. Spin the wheels in the air to bring the nose up, brake to drop it. The gauge taped to the top of the console is the distance to the dark.
 
 If the motion bothers you, tick **Softer ride** on the start screen. **Start from** jumps to any section.
@@ -61,6 +70,10 @@ The game watches its own frame rate in the headset and steps quality down when i
 - Thirty miles up, the horizon sits fourteen degrees below level, and the Moon turns under you fast enough that the sun really does set in about five minutes.
 - Shadows are worked out from the terrain itself for the exact height of the sun, which is why they stretch as you drive.
 
+- The sky on the way down is worked out from how air scatters light, at eight heights from 75 miles to the sea, with the sun where it would be by then.
+- Splashdown really was on parachutes that opened at about 24,000 and 10,000 feet. On 27 December 1989 the Moon was a thin crescent rising just ahead of the sun. It is drawn farther from the sun, and bigger, than it really was, so you can find it.
+- The water is a real wave spectrum, and everything that floats rides the same waves you see.
+
 The terrain is invented, not surveyed. So is the crew.
 
 ## Credits
@@ -68,10 +81,12 @@ The terrain is invented, not surveyed. So is the crew.
 - Lunar module: NASA 3D Resources (public domain), remeshed and repainted.
 - Star positions: d3-celestial by Olaf Frohn (BSD-3-Clause). Milky Way: NASA/Goddard Tycho star map.
 - Earth: Natural Earth III by Tom Patterson, by way of webgl-earth.
+- Faces: shaped from the MakeHuman base mesh (CC0).
+- "Silent Night": Franz Xaver Gruber, 1818 (public domain), arranged and played by a script.
 - Voices: Kokoro text to speech (Apache-2.0).
 - Lettering: Barlow Condensed by Jeremy Tribby and B612 Mono by Airbus (SIL Open Font License).
 - three.js (MIT).
-- Everything else (terrain, rover, spacesuits, flyer, ship, music, radio effects, words) was made for this game.
+- Everything else (terrain, rover, spacesuits, flyer, ships, helicopter, sea, sky, music, radio effects, words) was made for this game.
 
 ## Changing it
 

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 export const U = {
   uSun: { value: new THREE.Vector4(-260, 0.098, 1 / 135, 0.11) }, // night line (s), max sun height (rad), 1/scale, night floor
-  uSunI: { value: 1 }, uExp: { value: 13 }, uDip: { value: 2.2e-5 },
+  uSunI: { value: 1 }, uSunC: { value: new THREE.Color(1, 1, 1) }, uExp: { value: 13 }, uDip: { value: 2.2e-5 },
   uEarthDir: { value: new THREE.Vector3(-0.13528, 0.54258, 0.82904).normalize() }, uEarthCol: { value: new THREE.Color(0.0023, 0.0029, 0.0039) },
   uFill: { value: new THREE.Color(0.0011, 0.00105, 0.00105) },
   uLamp: { value: new THREE.Vector4(0, 0, 0, 0) }, uLampDir: { value: new THREE.Vector3(0, 0, -1) },
@@ -16,7 +16,7 @@ export function sunHeight(s) { const u = U.uSun.value, g = (s - u.x) * u.z; retu
 
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler2DShadow;
-uniform vec3 cameraPosition; uniform vec4 uSun; uniform float uSunI,uExp,uDip,uTime,uShOn; uniform vec3 uEarthDir,uEarthCol,uFill,uLampDir; uniform vec4 uLamp,uFlash; uniform mat4 uShMat; uniform sampler2DShadow uShMap;
+uniform vec3 cameraPosition; uniform vec4 uSun; uniform float uSunI,uExp,uDip,uTime,uShOn; uniform vec3 uEarthDir,uEarthCol,uFill,uLampDir,uSunC; uniform vec4 uLamp,uFlash; uniform mat4 uShMat; uniform sampler2DShadow uShMap;
 #define PA 0.6
 #define HA 0.35
 const vec3 SOIL=vec3(1.0,.952,.885);
