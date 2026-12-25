@@ -86,11 +86,11 @@ def build():
 EXTRA=dict(socket=SK.tolist(),cradle=[0,.45+.66,1.75],bottom=-.66)
 
 # =============== the quiet robot: a Surveyor-class lander, twenty-one years in one spot ===============
-RB=Mesh(); PH=[np.pi/2+k*2*np.pi/3 for k in range(3)]; pol=lambda r,a,y:np.array([r*math.cos(a),y,r*math.sin(a)])
+RB=Mesh(); PH=[-np.pi/2+k*2*np.pi/3 for k in range(3)]; pol=lambda r,a,y:np.array([r*math.cos(a),y,r*math.sin(a)])
 top=[pol(.62,a,1.28) for a in PH]; bot=[pol(.78,a,.66) for a in PH]
 for k in range(3):
     j=(k+1)%3; RB.tube([top[k],top[j]],.017,'white',sides=8); RB.tube([bot[k],bot[j]],.017,'white',sides=8); RB.tube([top[k],bot[k]],.015,'white',sides=8); RB.tube([top[k],bot[j]],.011,'white',sides=7); RB.tube([bot[k],(top[k]+top[j])/2],.011,'white',sides=7)
-    a=PH[k]; ft=pol(2.05,a,.10); hip=pol(.86,a,.70); RB.tube([hip,ft],.027,'white',sides=10); RB.tube([pol(.70,a+.20,1.18),pol(1.55,a,.385)],.018,'aludull',sides=8); RB.tube([pol(.70,a-.20,1.18),pol(1.55,a,.385)],.014,'white',sides=8); RB.lathe([(0,.0),(.10,.0),(.150,.035),(.155,.075),(.12,.105),(.05,.125),(0,.13)],'aludull',22,c=pol(2.05,a,-.02),smooth=40); RB.lathe([(0,-.08),(.07,-.07),(.085,.0),(0,.0)],'graypaint',14,c=pol(1.02,a+.52,.60))
+    a=PH[k]; ft=pol(2.05,a,.10); hip=pol(.86,a,.70); RB.tube([hip,ft],.027,'white',sides=10); RB.tube([pol(.70,a+.20,1.18),pol(1.55,a,.385)],.018,'aludull',sides=8); RB.tube([pol(.70,a-.20,1.18),pol(1.55,a,.385)],.014,'white',sides=8); RB.lathe([(0,.0),(.10,.0),(.150,.035),(.155,.075),(.12,.105),(.05,.125),(0,.13)],'aludull',22,c=pol(2.05,a,-.02),smooth=40); RB.lathe([(0,-.10),(.075,-.09),(.085,.0),(0,.0)],'graypaint',16,c=pol(.80,a,.645))
 RV.blanket.__globals__['C']=RB; RV.blanket((-.40,1.02,-.30),(.40,.44,.36),'white',81,.006,rotm(0,30,0)); RV.blanket((.42,1.00,-.28),(.36,.40,.34),'white',82,.006,rotm(0,-30,0)); 
 for sx in (-1,1): RB.box((sx*.41,1.235,-.29),(.40,.012,.36),'lens',b=.003,R=rotm(0,sx*-30,0),tint=.35)
 for a,m_ in ((PH[0]+1.05,'gold'),(PH[1]+1.05,'gold'),(PH[2]+1.05,'silver')): RB.lathe([(max(1e-6,.175*math.cos(t)),.175*math.sin(t)) for t in np.linspace(-np.pi/2,np.pi/2,15)],m_,26,c=pol(.52,a,.80),smooth=70)
@@ -101,8 +101,9 @@ Rp=rotm(38,24,0); RB.box((-.10,2.93,-.16),(.86,1.02,.022),'black',b=.004,R=Rp,su
 Rq=rotm(-42,24,0); RB.box((.18,2.55,.14),(.78,.78,.030),'white',b=.004,R=Rq,sub=.2); [RB.box(np.array([.18,2.55,.14])+Rq@np.array([0,-.34+j*.085,.017]),(.72,.010,.004),'graypaint',b=.001,R=Rq) for j in range(9)]
 for a in (.3,2.2): RB.tube([pol(.62,a,1.28),pol(1.02,a,1.55),pol(1.20,a,1.50)],.010,'alu',sub=4,sides=7); RB.lathe([(0,0),(.09,.01),(.10,.03),(.02,.05),(0,.05)],'white',18,c=pol(1.20,a,1.50))
 # the dead scoop on its scissor arm, still down in its own last trench
-for k in range(5): z0=.70+k*.15; RB.tube([(.36+(.05 if k%2 else -.05),.72-k*.115,z0),(.36+(-.05 if k%2 else .05),.72-(k+1)*.115,z0+.15)],.007,'alu',sides=6); RB.tube([(.36+(-.05 if k%2 else .05),.72-k*.115,z0),(.36+(.05 if k%2 else -.05),.72-(k+1)*.115,z0+.15)],.007,'alu',sides=6)
-RB.box((.36,.09,1.50),(.07,.09,.14),'aludull',b=.008); RB.tube([(-.10,1.9,-.10),(.05,1.6,.05),(.22,1.30,.10),(.35,1.12,.05)],.007,'black',sub=6,sides=6)
+RB.box((.62,.74,.52),(.10,.10,.34),'white',b=.01); 
+for k in range(5): z0=.70+k*.15; RB.tube([(.66+(.05 if k%2 else -.05),.72-k*.115,z0),(.66+(-.05 if k%2 else .05),.72-(k+1)*.115,z0+.15)],.007,'alu',sides=6); RB.tube([(.66+(-.05 if k%2 else .05),.72-k*.115,z0),(.66+(.05 if k%2 else -.05),.72-(k+1)*.115,z0+.15)],.007,'alu',sides=6)
+RB.box((.66,.09,1.50),(.07,.09,.14),'aludull',b=.008); RB.tube([(-.10,1.9,-.10),(.05,1.6,.05),(.22,1.30,.10),(.35,1.12,.05)],.007,'black',sub=6,sides=6)
 # plumbing panel at chest height on the front (+Z), where the valve sits
 VC=np.array([0,1.06,.60]); RB.tube([(-.30,1.28,.44),(-.30,.86,.60)],.012,'alu',sides=8); RB.tube([(.30,1.28,.44),(.30,.86,.60)],.012,'alu',sides=8); RB.box((0,1.06,.505),(.60,.34,.012),'aludull',b=.004,sub=.1); RB.tube([(-.30,1.02,.44),(-.26,1.0,.58),(-.20,1.02,.62)],.014,'steel',sub=4,sides=8); RB.tube([(.30,1.10,.44),(.26,1.12,.58),(.20,1.10,.62)],.014,'steel',sub=4,sides=8)
 SP=[np.array([-.150,1.02,.62]),np.array([.150,1.10,.62]),np.array([0,.905,.60])]; SD=[np.array([1.,0,0]),np.array([-1.,0,0]),np.array([0,1.,0])]

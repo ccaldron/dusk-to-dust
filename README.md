@@ -8,7 +8,7 @@ When you get there, the rocket is broken too. So you climb off the rover and sta
 
 Then there is the matter of the ship, which is close, but not close enough.
 
-A VR adventure for the Meta Quest 3, played sitting down. About 45 minutes. No downloads, plug-ins or app store: it runs in the headset's own browser.
+A VR adventure for the Meta Quest 3, played sitting down. About an hour. No downloads, plug-ins or app store: it runs in the headset's own browser.
 
 ## Play it
 
@@ -44,8 +44,10 @@ On the ride up, the stick tilts the flyer: keep the white line on the green one.
 | Jump | A or X | Space | Jump button |
 | Pick up, pull, hold on | Reach and squeeze the grip | E | Use button |
 | Swing the hammer | Swing it | E | Use button |
+| Cut a strut | Hold the jaws on it, pull the trigger | E | Use button |
+| Ride the winch up | Hold the trigger | Shift | Hold the Jump button |
 
-A row of small lamps along the bottom of your visor leans toward the next place to go and turns green when you face it. The checklist on your left cuff has the distance. Any stone up to the size of a football can be picked up and thrown.
+A row of small lamps along the bottom of your visor leans toward the next place to go and turns green when you face it. The checklist on your left cuff has the distance. Any stone up to the size of a football can be picked up and thrown. Tools and parts hang on your belt when you let go of them: reach for your hip to get them back.
 
 Bare hands: push your left fist to walk and your right fist sideways to turn, and pinch to grab.
 
@@ -85,6 +87,7 @@ The game watches its own frame rate in the headset and steps quality down when i
 - At that latitude the edge of night really does move at a little over nine miles an hour. The game rounds up.
 - Gravity is a sixth of ours. Dust has no air to hang in, so every grain flies a clean arc and drops.
 - The Apollo science stations ran on a finned plutonium generator, just like the one you fetch. On Apollo 12 the fuel stuck in its cask in the cold, and the crew got it out by hitting the cask with a hammer.
+- Apollo 12 really did walk down into a crater to a dead robot, Surveyor 3, and cut pieces off it with bolt cutters. That one did not look back.
 - A hilltop keeps the sun after the plain goes dark, because it sees over the horizon.
 - Thirty miles up, the horizon sits fourteen degrees below level, and the Moon turns under you fast enough that the sun really does set in about five minutes.
 - Shadows are worked out from the terrain itself for the exact height of the sun, which is why they stretch as you drive.

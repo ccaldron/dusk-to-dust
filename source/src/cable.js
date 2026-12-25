@@ -1,0 +1,14 @@
+// A rope that lies on the ground where it can and hangs where it can't.
+import * as THREE from 'three';
+import { mat, VS_HEAD } from './gfx.js';
+const t = new THREE.Vector3(), V = () => new THREE.Vector3();
+export class Cable {
+  constructor(scene, height, n = 56, r = .007) {
+    this.n = n; this.h = height; this.P = Array.from({ length: n }, V); const g = new THREE.BufferGeometry(); this.a = new THREE.BufferAttribute(new Float32Array(n * 6), 3); this.b = new THREE.BufferAttribute(new Float32Array(n * 8), 4); for (const q of [this.a, this.b]) q.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.a); g.setAttribute('tn', this.b); const I = []; for (let i = 0; i < n - 1; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(I);
+    this.m = new THREE.Mesh(g, mat({ name: 'cable', uniforms: { uR: { value: r } }, vs: VS_HEAD + 'in vec3 position; in vec4 tn; uniform float uR; out vec2 v; out vec3 vP,S; void main(){ vec3 V=normalize(cameraPosition-position); vec3 s=normalize(cross(tn.xyz,V)+1e-6); float d=length(cameraPosition-position); float w=max(uR,d*.0008); vec3 P=position+s*w*sign(tn.w); v=vec2(sign(tn.w),abs(tn.w)); S=s; vP=P; gl_Position=projectionMatrix*(viewMatrix*vec4(P,1.)); gl_Position.z-=.0003*gl_Position.w/max(1.,.05*gl_Position.w); }', fs: 'in vec2 v; in vec3 vP,S; void main(){ vec3 V=normalize(cameraPosition-vP); vec3 N=normalize(S*v.x+V*sqrt(max(0.,1.-v.x*v.x))); vec3 A=vec3(.62,.55,.40)*(.55+.45*smoothstep(-.4,.5,sin(v.y*160.+v.x*2.4))); float t=sunTan(-vP.z)+dip(vP.y); vec3 c=A*(.27*uSunI*max(dot(N,sunDir(t)),0.)*clamp(t/.0094+.5,0.,1.)+uEarthCol*2.4*max(dot(N,uEarthDir),0.)+uFill*1.6); if(uLamp.w>0.) c+=A*lampLight(vP)*.45*max(dot(N,lampDir(vP)),.15); for(int i=0;i<2;i++) if(uPtC[i].r>0.){ vec3 l,f=ptLight(i,vP,l); c+=A*f*max(dot(N,l),.1); } oC=vec4(finish(c),1.); }', opts: { side: THREE.DoubleSide } })); this.m.frustumCulled = false; this.m.matrixAutoUpdate = false; this.m.visible = false; scene.add(this.m);
+  }
+  set(a, b, slack = .02, sway = 0) { // slack: share of the span it sags
+    const n = this.n, P = this.P, L = a.distanceTo(b), sag = L * slack; for (let i = 0; i < n; i++) { const u = i / (n - 1), p = P[i].copy(a).lerp(b, u); p.y -= sag * 4 * u * (1 - u); if (sway) p.x += Math.sin(u * 9 + sway) * .05 * L * .1 * u * (1 - u); if (i && i < n - 1) { const g = this.h(p.x, -p.z, p.y) + .012; if (p.y < g) p.y = g; } }
+    const A = this.a.array, T = this.b.array; let l = 0; for (let i = 0; i < n; i++) { t.subVectors(P[Math.min(n - 1, i + 1)], P[Math.max(0, i - 1)]); if (i) l += P[i].distanceTo(P[i - 1]); t.normalize(); for (let s = 0; s < 2; s++) { const o = i * 2 + s; A[o * 3] = P[i].x; A[o * 3 + 1] = P[i].y; A[o * 3 + 2] = P[i].z; T[o * 4] = t.x; T[o * 4 + 1] = t.y; T[o * 4 + 2] = t.z; T[o * 4 + 3] = (s ? 1 : -1) * (.001 + l); } } this.a.needsUpdate = this.b.needsUpdate = true; this.m.visible = true;
+  }
+}

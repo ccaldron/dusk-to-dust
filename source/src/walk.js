@@ -31,8 +31,8 @@ export class Walker {
     { const e = .55, h = this.height; this.grade.set((h(p.x + e, s, p.y) - h(p.x - e, s, p.y)) / (2 * e), 0, -(h(p.x, s + e, p.y) - h(p.x, s - e, p.y)) / (2 * e)); this.slope = Math.hypot(this.grade.x, this.grade.z); }
     const G = this.grade, sl = this.slope, wl = Math.hypot(wx, wz); if (wl > .01 && sl > .05) { const up = (wx * G.x + wz * G.z) / (wl * 1); const k = up > 0 ? 1 / (1 + 2.1 * up + 4 * Math.max(0, up - .35)) : 1 / (1 + .5 * -up); wx *= k; wz *= k; }
     if (!this.air) {
-      const ax = wx - v.x, az = wz - v.z, a = Math.hypot(ax, az), lim = (wl > .05 ? 3.0 : 3.6) / (1 + this.load * .5) * dt; const k = a > lim ? lim / a : 1; v.x += ax * k; v.z += az * k;
-      const loose = clamp((sl - .60) / .25, 0, 1) * (this.rope ? .25 : 1); this.slide = damp(this.slide, loose, 4, dt); if (loose > 0) { v.x -= G.x / sl * GM * .75 * loose * dt * 1.6; v.z -= G.z / sl * GM * .75 * loose * dt * 1.6; }
+      const ax = wx - v.x, az = wz - v.z, a = Math.hypot(ax, az), lim = (wl > .05 ? 3.0 : 3.6) / (1 + this.load * .5) * dt; const k = this.pull ? 0 : a > lim ? lim / a : 1; v.x += ax * k; v.z += az * k;
+      if (this.pull) { const q = 1 - Math.exp(-dt * 5); v.x += (this.pull.x + (wl > .1 ? wx * .15 : 0) - v.x) * q; v.z += (this.pull.z + (wl > .1 ? wz * .15 : 0) - v.z) * q; } const loose = this.pull ? 0 : clamp((sl - .60) / .25, 0, 1) * (this.rope ? .22 : 1); this.slide = damp(this.slide, loose, 4, dt); if (loose > 0) { v.x -= G.x / sl * GM * .75 * loose * dt * 1.6; v.z -= G.z / sl * GM * .75 * loose * dt * 1.6; }
       if (jump) { this.vy = jv / (1 + this.load * .45); this.air = true; this.airT = 0; this.y0 = p.y; this.jumped = true; }
     } else { const c = .9 * dt; v.x += clamp(wx - v.x, -c, c); v.z += clamp(wz - v.z, -c, c); this.vy -= GM * dt; this.airT += dt; }
     p.x += v.x * dt; p.z += v.z * dt; this.collide(dt);

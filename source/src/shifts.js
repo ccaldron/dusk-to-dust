@@ -8,18 +8,22 @@ export const glowMat = (r, g, b, u = { value: 1 }) => { const m = mat({ name: 'g
 
 /* ---- shared furniture: the flyer as she stands at each stage of repair */
 export function dressFlyer(m, stage) { // 0 dead, 1 power, 2 valve, 3 radio
-  const F = m.flyer.g, M = m.mats; m.add('dmg1', M.two, undefined, 0, 0, 0, F); if (stage < 2) m.add('dmg2', M.two, undefined, 0, 0, 0, F); if (stage < 3) m.add('dmg3', M.two, undefined, 0, 0, 0, F); m.add('flood', M.two, undefined, 0, 0, 0, F); m.uFlood = { value: stage > 0 ? 1 : 0 }; m.add('floodglass', m.mFlood = glowMat(.10, .085, .062, m.uFlood), undefined, 0, 0, 0, F); m.add('hookarm', M.two, undefined, 0, 0, 0, F); if (stage < 1) m.add('lead', M.solid, undefined, 0, 0, 0, F);
+  const F = m.flyer.g, M = m.mats; m.dmg = ['dmg1', 'dmg2', 'dmg3'].map((n, i) => i === 0 || stage < i + 1 ? m.add(n, M.two, undefined, 0, 0, 0, F) : null); m.add('flood', M.two, undefined, 0, 0, 0, F); m.uFlood = { value: stage > 0 ? 1 : 0 }; m.add('floodglass', m.mFlood = glowMat(.10, .085, .062, m.uFlood), undefined, 0, 0, 0, F); m.add('hookarm', M.two, undefined, 0, 0, 0, F); if (stage < 1) m.add('lead', M.solid, undefined, 0, 0, 0, F);
   const k = m.knoll; for (const [x, s, r, h] of [[0, 0, 1.28, 1.9], [-1.42, 1.38, .22, .6], [1.42, 1.38, .22, .6], [-1.42, -1.24, .22, .6], [1.42, -1.24, .22, .6], [13, -9, 2.7, 3], [-7.5, 5, .55, .6]]) m.solids.push({ x: k.x + x, s: k.s + s, r, y: m.ground.h(k.x + x, k.s + s), h });
   m.solids.push(...m.roverSolids); m.index.extra.push({ x: k.x, s: k.s, D: 2.7, k: 0, y: m.ground.h(k.x, k.s), mission: true });
 }
 export function makeRTG(m) {
   const g = new THREE.Group(); const b = new THREE.Mesh(m.kit.rtg.g, m.mats.two), c = new THREE.Mesh(m.kit.rtgcap.g, m.mCap || (m.mCap = glowMat(.060, .014, .0022))); b.frustumCulled = c.frustumCulled = false; g.add(b, c); m.scene.add(g); m.shadow.add(b, m.mats.depth); (m.mine = m.mine || []).push(b);
   const it = new Item({ g, hang: true, r: .20, low: .66, mass: .85, k: 11, two: false, carryY: .30, flat: true, reach: 2.2, name: 'rtg', floor: true }); m.items.push(it); return it; }
-const simple = (m, part, o) => { const g = new THREE.Mesh(m.kit[part].g, o.mat || m.mats.two); m.scene.add(g); m.shadow.add(g, m.mats.depth); (m.mine = m.mine || []).push(g); const it = new Item({ g, ...o }); m.items.push(it); return it; };
+export const simple = (m, part, o) => { const g = new THREE.Mesh(m.kit[part].g, o.mat || m.mats.two); m.scene.add(g); m.shadow.add(g, m.mats.depth); (m.mine = m.mine || []).push(g); const it = new Item({ g, ...o }); m.items.push(it); return it; };
 // stuck to something that moves
 export const stick = (m, it, base, p, q = new THREE.Quaternion()) => { it.home = { base, p, q }; it.free = false; it.floor = false; };
 export function homes(m) { for (const it of m.items) { if (!it.home || it.hand >= 0) continue; const h = it.home, B = h.base.matrixWorld || h.base; it.p.copy(h.p).applyMatrix4(B); it.q.setFromRotationMatrix(B).multiply(h.q); if (it.hang && m.swayT !== undefined) { const u = m.S.clock - m.swayT, a = .16 * Math.exp(-u * .32) * Math.sin(u * 2.1); it.q.multiply(q1.setFromAxisAngle(t1.set(1, 0, .4).normalize(), a)); } it.sync(); } }
-const tasks = (m, a) => { m.board = [['POWER', a[0] ? 'GOOD' : 'DEAD', a[0] ? GRN : RED], ['FUEL VALVE', a[1] ? 'GOOD' : 'HOLED', a[1] ? GRN : RED], ['RADIO', a[2] ? 'GOOD' : 'GONE', a[2] ? GRN : RED]]; };
+export const tasks = (m, a) => { m.board = [['POWER', a[0] ? 'GOOD' : 'DEAD', a[0] ? GRN : RED], ['FUEL VALVE', a[1] ? 'GOOD' : 'HOLED', a[1] ? GRN : RED], ['RADIO', a[2] ? 'GOOD' : 'GONE', a[2] ? GRN : RED]]; };
+
+// what Mission one leaves behind: the generator on its hook, wired in, and the light on
+export function camp(m) { const R = m.rtg = makeRTG(m), sk = m.kit.extra.socket; R.can = false; R.sk = V(sk[0], sk[1], sk[2] + .068); stick(m, R, m.flyer.g, V(-1.42, .425, .20)); const P = m.lead2 = simple(m, 'plug', { can: false }); P.home = { base: m.flyer.g, p: V(-1.42, .425, .20).add(R.sk), q: new THREE.Quaternion() }; m.swayT = undefined; }
+export function campGlow(m, near = true) { const R = m.rtg; if (!near) { U.uPtC.value[0].setRGB(0, 0, 0); } else { t1.set(0, -.20, 0).applyQuaternion(R.q).add(R.p); const f = .96 + .04 * Math.sin(m.S.clock * 1.7); m.glow(0, t1, .062 * f, .0195 * f, .0046 * f); } t1.set(-.98, 1.17, -.90).applyMatrix4(m.flyer.g.matrix); const u = m.uFlood.value; m.glow(1, t1, .62 * u, .53 * u, .40 * u); }
 
 /* ================================================================ one: hot rock */
 export const ST = { x: 82, s: 3130 };
