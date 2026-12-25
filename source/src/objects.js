@@ -232,7 +232,7 @@ export class SunShadow {
   from(base) { (this.b0 = this.b0 || new THREE.Matrix4()).copy(base); this.bi = this.bi || new THREE.Matrix4(); }
   render(center, e, R = 2.3, D = 4) {
     const r = this.r, dir = new THREE.Vector3(0, Math.sin(e), -Math.cos(e)); const c = this.cam; c.left = c.bottom = -R; c.right = c.top = R; c.near = 0; c.far = D * 2; c.position.copy(center).addScaledVector(dir, D); c.up.set(0, 1, 0); c.lookAt(center); c.updateMatrixWorld(); c.updateProjectionMatrix();
-    for (const [s, m, a] of this.items) { m.matrixWorld.copy(s.matrixWorld); let v = s.visible, p = s.parent; while (v && p) { v = p.visible; p = p.parent; } m.visible = a ? !s.userData.noShadow : v; }
+    for (const [s, m, a] of this.items) { m.matrixWorld.copy(s.matrixWorld); let v = s.visible, p = s.parent; while (v && p) { v = p.visible; p = p.parent; } m.visible = !s.userData.noShadow && (a || v); }
     const xr = r.xr.enabled, tgt = r.getRenderTarget(); r.xr.enabled = false; r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, c); r.setRenderTarget(tgt); r.xr.enabled = xr;
     U.uShMat.value.copy(this.bias).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); U.uShOn.value = 1; (this.m0 = this.m0 || new THREE.Matrix4()).copy(U.uShMat.value);
   }

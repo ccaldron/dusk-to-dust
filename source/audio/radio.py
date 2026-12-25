@@ -13,7 +13,7 @@ def sheet(L,name):
   idx={};blob=b'';tot=0
   for i,(who,text,sub) in L.items():
       x,sr=sf.read(R+i+'.wav'); assert sr==SR; x=x.astype(float); nz=np.nonzero(np.abs(x)>.01)[0]; x=x[max(0,nz[0]-600):nz[-1]+1800]; x/=np.sqrt((x**2).mean())+1e-9; rng=np.random.default_rng(abs(hash(i))%2**32)
-      if who in 'bo':
+      if who in 'box':
           y=bp(x,75,10500,1); y=comp(y*.30,.18,3); k=int(.012*SR); y=np.r_[np.zeros(int(.05*SR)),y,np.zeros(int(.10*SR))]; dl=int(.021*SR); y=y+.10*np.r_[np.zeros(dl),y[:-dl]]; y=y/np.abs(y).max()*.86
           m=subprocess.run(['ffmpeg','-y','-loglevel','error','-f','s16le','-ar',str(SR),'-ac','1','-i','-','-b:a','56k','-f','mp3','-'],input=(np.clip(y,-1,1)*32767).astype('<i2').tobytes(),capture_output=True,check=True).stdout
           idx[i]=[len(blob),len(m),round(len(y)/SR,2),who,text.replace(' ... ',' ').replace('... ','').strip()]; blob+=m; tot+=len(y)/SR; continue

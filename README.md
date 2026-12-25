@@ -82,7 +82,7 @@ If you run out of gas or drift too far, Boone reels you in and you start over wi
 | Keep the white line on the green | Either stick, up and down | W and S | Drag up and down on the left half |
 | Parachutes, twice | Grab the striped handle and pull | Space | Tap |
 
-The screen in front of you shows how far you landed from the ship. After that there is nothing left to do but wave.
+The screen in front of you shows how far you landed from the ship. After that there is nothing left to do but wave, and hold still while a helicopter picks you up. A or X (Enter on a keyboard) skips that part.
 
 Boost heats the motors. Spin the wheels in the air to bring the nose up, brake to drop it. The gauge taped to the top of the console is the distance to the dark.
 
@@ -109,6 +109,7 @@ The game watches its own frame rate in the headset and steps quality down when i
 
 - The sky on the way down is worked out from how air scatters light, at eight heights from 75 miles to the sea, with the sun where it would be by then.
 - Splashdown really was on parachutes that opened at about 24,000 and 10,000 feet. On 27 December 1989 the Moon was a thin crescent rising just ahead of the sun. It is drawn farther from the sun, and bigger, than it really was, so you can find it.
+- The rope net is real too. Navy helicopters winched Apollo crews up in one just like it.
 - The water is a real wave spectrum, and everything that floats rides the same waves you see.
 
 The terrain is invented, not surveyed. So is the crew.
