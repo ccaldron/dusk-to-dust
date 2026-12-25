@@ -36,7 +36,7 @@ def head(k,skin,lips,stub,grey):
     red=.5*g(.040,-.040,.022,.020)+.55*g(0,-.034,.013,.018)+.2*g(0,.055,.05,.02); col*=1+red[:,None]*np.array([.06,-.13,-.15]); jaw=np.clip((-.045-y)/.02,0,1)*np.clip((y+.150)/.03,0,1)*(fz>-.055); must=g(0,-.056,.026,.0065); st=np.clip(jaw*.8+must,0,1)*(1-np.clip(g(0,-.074,.024,.012)*1.4,0,1)); col*=1-st[:,None]*stub*(np.array([.42,.36,.28])+.10*no[:,None]); lp=np.clip(np.exp(-(x/.022)**4-((y+.0735)/.0085)**2)*1.35-.18,0,1)*(fz>.0); col=col*(1-lp[:,None])+np.array(lips)*lp[:,None]; col*=1+.045*no[:,None]; brow=np.clip(np.exp(-((np.abs(x)-.031)/.018)**4-((y-.0215-.05*(np.abs(x)-.03))/.0052)**2)*1.5-.2,0,1)*(fz>0); col=col*(1-brow[:,None]*.75)+np.array(grey)*brow[:,None]*.75; neck=np.clip((-.150-y)/.03,0,1); col*=1-.18*neck[:,None]
     # the cap is grown from the head's own shape, smoothed so ears do not show
     C=np.array([0,.018,.088]); d=P-C; R=np.linalg.norm(d,axis=1); d/=R[:,None]; nt,nf=72,44; TH=np.linspace(0,2*math.pi,nt,endpoint=False); FI=np.linspace(0,math.pi,nf); S=np.zeros((nf,nt)); dirs=np.array([[[math.sin(f)*math.sin(t),math.cos(f),-math.sin(f)*math.cos(t)] for t in TH] for f in FI]); c=dirs.reshape(-1,3)@d.T; w=np.exp((c-1)*420); S=((w@R)/np.maximum(w.sum(1),1e-9)).reshape(nf,nt); S=gaussian_filter(np.concatenate([S]*3,1),(1.6,1.6))[:,nt:2*nt]; ear=np.zeros_like(S)
-    m=Mesh(); X=C+dirs*(S[...,None]+.0085); fx=lambda p:((p[...,0]/.074)**2+((p[...,1]+.045)/.112)**2) # face opening
+    m=Mesh(); X=C+dirs*(S[...,None]+.0112); fx=lambda p:((p[...,0]/.074)**2+((p[...,1]+.045)/.112)**2) # face opening
     face=(fx(X)<1)&(X[...,2]<.075); low=X[...,1]<-.135; idx=lambda i,j:i*nt+j%nt; FF=[];MM=[]
     for i in range(nf-1):
         for j in range(nt):
@@ -63,7 +63,7 @@ def head(k,skin,lips,stub,grey):
     if k=='b': # a moustache nobody at Houston has ever approved of
         for s in (-1,1):
             pts=[]
-            for u in np.linspace(0,1,7): a=s*(.0015+.0335*u); b=-.0555-.0045*u-.012*u**2.2; pts.append([a,b,zf(a,b)-.0035+.001*u])
+            for u in np.linspace(0,1,7): a=s*(-.0035+.0385*u); b=-.0555-.0045*u-.012*u**2.2; pts.append([a,b,zf(a,b)-.0035+.001*u])
             for q in range(3): m.tube(np.array(pts)+[0,.0042-.0042*q,.0006*abs(q-1)-.0014],[.0040,.0052,.0056,.0054,.0048,.0036,.0014],'hair',sides=9,sub=0)
     return P,J,n,nj,T,col,m
 def flesh(P,J,n,nj,T,col,m): # one part: the skin moves its jaw, the rest does not
