@@ -4,11 +4,11 @@ Night crosses the Moon at ten miles an hour. Your rover does eleven.
 
 It is Christmas Eve, 1989. Your lander is dead, the way home is a two-seat rocket on a hill two miles west, and the sun is going down behind you. Stay ahead of the dark. If you fall behind, you can catch the sun and make it rise again.
 
-When you get there, the rocket is broken too. So you climb off the rover and start walking.
+When you get there, the rocket is broken too. So you climb off the rover and start walking. And when it finally flies, it has enough fuel to go three miles.
 
 Then there is the matter of the ship, which is close, but not close enough.
 
-A VR adventure for the Meta Quest 3, played sitting down. About an hour. No downloads, plug-ins or app store: it runs in the headset's own browser.
+A VR adventure for the Meta Quest 3, played sitting down. About an hour and a quarter. No downloads, plug-ins or app store: it runs in the headset's own browser.
 
 ## Play it
 
@@ -32,7 +32,18 @@ It also runs on a PC through Quest Link (open the page in Chrome on the PC), whe
 
 Bare hands work too: make a fist and push it like a joystick, and pinch the other hand to boost.
 
-On the ride up, the stick tilts the flyer: keep the white line on the green one.
+On the ride up to the ship, the stick tilts the flyer: keep the white line on the green one.
+
+**The low flight west**, which comes first, is yours to fly:
+
+| | Headset | Keyboard | Touchscreen |
+|---|---|---|---|
+| Lift off | Trigger | Space | Climb button |
+| Lean (she goes where she leans, and keeps going) | Left stick | W A S D | Drag on the left half |
+| Up and down | Right stick, up and down | Space and Shift | Climb and Sink buttons |
+| Turn | Right stick, sideways | A and D, or the left and right arrows | Drag sideways on the left half |
+
+The glass in front of you shows your height as a white line and the height you want as a green one. The strip under it reads speed, height, fuel and distance to the truck. Lean back early to stop: there is no air to help you. If you flip her, you start again from the last mile you flew.
 
 **On foot**, from the moment you reach the strobe:
 
@@ -90,6 +101,8 @@ The game watches its own frame rate in the headset and steps quality down when i
 - Apollo 12 really did walk down into a crater to a dead robot, Surveyor 3, and cut pieces off it with bolt cutters. That one did not look back.
 - Moonquakes are real. The Apollo instruments felt shallow ones as strong as magnitude 5.5, and the shaking could go on for more than ten minutes.
 - From Apollo 14 on, crews carried a hose for hooking two suits together. The real one shared cooling water. Yours shares the air as well.
+- NASA really did pay for studies of small open rocket flyers for Apollo crews: one man, one engine, no cabin. None ever went to the Moon.
+- Flying west at a hundred miles an hour, you really would overtake the night and watch the sun come up in the west.
 - A hilltop keeps the sun after the plain goes dark, because it sees over the horizon.
 - Thirty miles up, the horizon sits fourteen degrees below level, and the Moon turns under you fast enough that the sun really does set in about five minutes.
 - Shadows are worked out from the terrain itself for the exact height of the sun, which is why they stretch as you drive.

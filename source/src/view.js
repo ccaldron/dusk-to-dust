@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { U, sunHeight } from './gfx.js'; import { Terrain } from './terrain.js'; import { Sky } from './sky.js'; import { Rocks } from './rocks.js'; import { loadTex } from './assets.js'; import { loadParts, loadDetail, SunShadow, OU } from './objects.js'; import { Rover } from './rover.js'; import { Astronaut, flagTexture } from './crew.js'; import { objMat, depthMat } from './objects.js';
 const base = new URL('data/', document.baseURI).href, W = +(new URLSearchParams(location.search).get('w') || 1280), H = +(new URLSearchParams(location.search).get('h') || 720);
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(1); renderer.setSize(W, H); document.body.style.margin = 0; document.body.appendChild(renderer.domElement); renderer.autoClear = true; renderer.setClearColor(0, 1); renderer.info.autoReset = true;
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(75, W / H, .05, 20000); cam.rotation.order = 'YXZ';
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(75, W / H, .05, 24000); cam.rotation.order = 'YXZ';
 const q = { lod: 1.25, aniso: 4, rocks: 1, rockPx: .0034, level: 2, flight: 40 };
 window.V = { ready: false, THREE, U, scene, cam, renderer };
 (async () => {
@@ -15,6 +15,7 @@ window.V = { ready: false, THREE, U, scene, cam, renderer };
   const Q = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ')); me.R.set(new THREE.Vector3(.405, .118, -.095), Q(-.25, .35, -.1), .85); me.L.set(new THREE.Vector3(-.17, .17, -.30), Q(-.25, -.25, .2), .1); pal.L.set(new THREE.Vector3(-.14, .185, -.42), Q(-.2, .3, .15), .8); pal.R.set(new THREE.Vector3(.20, .19, -.30), Q(-.35, .1, -.2), .15); pal.head.rotation.set(-.05, .35, 0, 'YXZ');
   V.place = r => { const s = r.s, x = r.x, yaw = -(r.yaw || 0) * Math.PI / 180; const G = T.ground, h = (a, b) => { const c = Math.cos(yaw), d = Math.sin(yaw); const X = x + a * c + b * d, Z = -s - a * d + b * c; return G.h(X, -Z); }; const f = (h(-.9, -1.15) + h(.9, -1.15)) / 2, b = (h(-.9, 1.15) + h(.9, 1.15)) / 2, l = (h(-.9, -1.15) + h(-.9, 1.15)) / 2, q = (h(.9, -1.15) + h(.9, 1.15)) / 2; const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.atan2(f - b, 2.3), yaw, Math.atan2(q - l, 1.8), 'YXZ')).setPosition(x, (f + b) / 2, -s); rover.g.matrix.copy(m); rover.g.updateMatrixWorld(true); rover.pose(); return m; };
   V.go = async o => {
+    if (o.win !== undefined && T.win !== o.win) { if (o.win) { const t0 = performance.now(); await T.second(base, []); console.log('second map', Math.round(performance.now() - t0), 'ms'); } T.use(o.win); rocks.tiles.clear(); rocks.prepare(); }
     let rm = null; if (o.rover) { rm = V.place(o.rover); if (o.eye) { const p = new THREE.Vector3(...o.eye).applyMatrix4(rm); o.x = p.x; o.s = -p.z; o.y = p.y; o.yaw = (o.rover.yaw || 0) + (o.yaw || 0); } } rover.g.visible = !!o.rover;
     const x = o.x, s = o.s; const y = (o.y !== undefined ? o.y : T.ground.h(x, s) + (o.h || 1.7)); cam.position.set(x, y, -s); cam.rotation.set((o.pitch || 0) * Math.PI / 180, -(o.yaw || 0) * Math.PI / 180, 0); cam.fov = o.fov || 75; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     if (o.line !== undefined) U.uSun.value.x = o.line; U.uExp.value = o.exp || 13;
@@ -25,5 +26,5 @@ window.V = { ready: false, THREE, U, scene, cam, renderer };
     if (o.rover) { const p = rover.g.matrixWorld, c = new THREE.Vector3(0, 1, 0).applyMatrix4(p); OU.uFoot.value = c.y - 1; let H0 = -9; for (let t = 1.5; t < 2500; t *= 1.05) H0 = Math.max(H0, T.ground.h(c.x, -c.z + t) - t * Math.tan(e)); OU.uShade.value.set(H0, 0, 0, .05); OU.uShadeC.value.copy(c); OU.uGround.value.setRGB(1, .952, .885).multiplyScalar(.118 * Math.max(.02, Math.tan(e) / (Math.tan(e) + .3)) * .75); OU.uCrew.value.w = .03 * frac; if (o.dust !== undefined) OU.uDust.value = o.dust; shadow.render(c, Math.max(e, .002)); if (o.glow !== undefined) rover.glow.value = o.glow; } else U.uShOn.value = 0;
     renderer.render(scene, cam); const i = renderer.info.render; return { y: +y.toFixed(2), e: +(e * 57.3).toFixed(2), frac: +frac.toFixed(2), calls: i.calls, tris: i.triangles, nodes: T.show.length, tiles: T.tiles.size };
   };
-  V.ready = true;
+  shadow.render(new THREE.Vector3(0, -900, 0), .05, 2.35); V.ready = true;
 })().catch(e => { V.err = String(e && e.stack || e); });

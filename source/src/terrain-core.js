@@ -1,6 +1,6 @@
 // Terrain maths shared by the worker (tile + mesh synthesis) and the main thread (physics).
 // x = north, s = sunward (west). World space is (x, y, z = -s).
-export const L1 = { w: 2048, h: 4096, x0: -1024, s0: -512 };
+export const L1 = { w: 2048, h: 4096, x0: -1024, s0: -512 }; // the fine map in use: the race, or (for the flight) the country west of it
 export const L2 = { w: 2049, h: 2049, x0: -8192, s0: -6144, step: 8 };
 export const TILE = 64, TN = 264, TB = 4; // metres, texels (25 cm), border texels
 const BN = 1024;
@@ -38,7 +38,7 @@ function cr(t) { const t2 = t * t, t3 = t2 * t; return [-.5 * t3 + t2 - .5 * t, 
 export class Ground {
   constructor(l1, l2, b, meta) { this.l1 = l1; this.l2 = l2; this.b = b; this.meta = meta; this.dyn = []; }
   // the fine map gives way to the coarse one over its last hundred metres, so there is no step where they meet
-  hem() { const { w, h, x0, s0 } = L1, H = this.l1, e = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; for (let j = 0; j < h; j++) { const s = s0 + j, k = Math.max(e(3464, 3578, s), e(-392, -506, s)); for (let i = 0; i < w; i++) { if (k === 0 && i === 122) i = w - 122; const x = x0 + i, q = Math.max(k, e(904, 1018, Math.abs(x))); if (q > 0) { const o = j * w + i; H[o] += (this.far(x, s) - H[o]) * q; } } } }
+  hem() { const { w, h, x0, s0 } = L1, xh = w / 2, s1 = s0 + h, H = this.l1, e = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; for (let j = 0; j < h; j++) { const s = s0 + j, k = Math.max(e(s1 - 120, s1 - 6, s), e(s0 + 120, s0 + 6, s)); for (let i = 0; i < w; i++) { if (k === 0 && i === 122) i = w - 122; const x = x0 + i, q = Math.max(k, e(xh - 120, xh - 6, Math.abs(x))); if (q > 0) { const o = j * w + i; H[o] += (this.far(x, s) - H[o]) * q; } } } }
   base(x, s) { // bicubic 1 m map
     const u = x - L1.x0, v = s - L1.s0; let i = Math.floor(u), j = Math.floor(v);
     if (i < 1 || j < 1 || i > L1.w - 3 || j > L1.h - 3) return this.far(x, s);
@@ -83,21 +83,21 @@ export function mip(src, w, h) {
 }
 
 /* ---- rocks ---- */
-export function decodeRocks(raw, n) {
+export function decodeRocks(raw, n, rx = 31, x0 = -1024, rs = 15.9, s0 = -512) {
   const dv = new DataView(raw.buffer), R = { n, x: new Float32Array(n), s: new Float32Array(n), D: new Float32Array(n), t: new Uint8Array(n), y: new Uint8Array(n), k: new Uint8Array(n) };
-  for (let i = 0; i < n; i++) { R.x[i] = dv.getUint16(i * 2, true) / 31 - 1024; R.s[i] = dv.getUint16(n * 2 + i * 2, true) / 15.9 - 512; R.D[i] = 0.4 * Math.pow(2, raw[n * 4 + i] / 36); R.t[i] = raw[n * 5 + i]; R.y[i] = raw[n * 6 + i]; R.k[i] = raw[n * 7 + i]; }
+  for (let i = 0; i < n; i++) { R.x[i] = dv.getUint16(i * 2, true) / rx + x0; R.s[i] = dv.getUint16(n * 2 + i * 2, true) / rs + s0; R.D[i] = 0.4 * Math.pow(2, raw[n * 4 + i] / 36); R.t[i] = raw[n * 5 + i]; R.y[i] = raw[n * 6 + i]; R.k[i] = raw[n * 7 + i]; }
   return R;
 }
 export function lowerS(R, s) { let a = 0, b = R.n; while (a < b) { const m = (a + b) >> 1; if (R.s[m] < s) a = m + 1; else b = m; } return a; }
 function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // deterministic small rocks for a tile; density map is 2 m, value 0..1
 export function scatter(tx, ts, den, routeDist) {
-  const r = rng(tx * 7349 + ts * 91193 + 17), out = []; const X = L1.x0 + tx * TILE, S = L1.s0 + ts * TILE;
+  const X = L1.x0 + tx * TILE, S = L1.s0 + ts * TILE, r = rng((X / TILE + 16) * 7349 + (S / TILE + 8) * 91193 + 17), out = [], dw = L1.w / 2, dh = L1.h / 2;
   for (let k = 0; k < 760; k++) {
     const x = X + r() * TILE, s = S + r() * TILE, u = r(), keep = r(), t = (r() * 6) | 0, y = (r() * 256) | 0, sk = (r() * 255) | 0;
     const D = 0.13 * Math.pow(1 - u * 0.985, -1 / 2.9);
-    const di = Math.min(1023, Math.max(0, ((x - L1.x0) / 2) | 0)), dj = Math.min(2047, Math.max(0, ((s - L1.s0) / 2) | 0));
-    const d = den[(dj * 1024 + di) * 2 + 1] / 255; if (keep > d * d * 1.5 + 0.03) continue;
+    const di = Math.min(dw - 1, Math.max(0, ((x - L1.x0) / 2) | 0)), dj = Math.min(dh - 1, Math.max(0, ((s - L1.s0) / 2) | 0));
+    const d = den[(dj * dw + di) * 2 + 1] / 255; if (keep > d * d * 1.5 + 0.03) continue;
     if (D > 0.2 && routeDist && routeDist(x, s) < 1.5) continue;
     out.push({ x, s, D: Math.min(D, 0.55), t, y, k: sk });
   }
@@ -232,3 +232,8 @@ export function packSoil(h, unit) {
   const lv = [out]; let a = out, n = N; while (n > 4) { const m = n >> 1, b = new Uint8Array(m * m * 4); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const o = (j * 2 * n + i * 2) * 4, q = [o, o + 4, o + n * 4, o + n * 4 + 4], t = (j * m + i) * 4; for (const c of [0, 1, 3]) b[t + c] = (a[q[0] + c] + a[q[1] + c] + a[q[2] + c] + a[q[3] + c] + 2) >> 2; let s = 0; for (const e of q) s += SIG[a[e + 2] * 4]; b[t + 2] = INV[(s * 1024 + .5) | 0] >> 2; } lv.push(b); a = b; n = m; }
   return lv;
 }
+
+// the 8 m map, brought up to date with what a second fine map says about the same ground
+export function relief(l2, l1, W) {
+  const o = new Float32Array(l2), e = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, xh = W.w / 2, xc = W.x0 + xh, s1 = W.s0 + W.h;
+  for (let s = Math.ceil((W.s0 + 8) / 8) * 8; s < s1 - 8; s += 8) for (let x = Math.ceil((W.x0 + 8) / 8) * 8; x < W.x0 + W.w - 8; x += 8) { const k = Math.max(e(s1 - 120, s1 - 6, s), e(W.s0 + 120, W.s0 + 6, s), e(xh - 120, xh - 6, Math.abs(x - xc))); if (k >= 1) continue; let v = 0; for (let j = -3; j <= 3; j += 2) for (let i = -3; i <= 3; i += 2) v += l1[(s + j - W.s0) * W.w + x + i - W.x0]; const q = (s - L2.s0) / 8 * L2.w + (x - L2.x0) / 8; o[q] = o[q] * k + v / 16 * (1 - k); } return o; }

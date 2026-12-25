@@ -1,6 +1,6 @@
 // Two-man rover in one-sixth gravity: rigid body, four sprung wheels, regolith friction. Fixed 240 Hz steps.
 import * as THREE from 'three';
-import { lowerS, rockTop } from './terrain-core.js';
+import { lowerS, rockTop, L1 } from './terrain-core.js';
 export const GM = 1.625; const V = () => new THREE.Vector3(); const R = .409, A = [[-.915, -1.15], [.915, -1.15], [-.915, 1.15], [.915, 1.15]], AY = .75, L0 = .40, LMIN = .12, LMAX = .44, CM = .74;
 const HULL = [[-1.03, -1.5], [1.03, -1.5], [-1.03, 1.5], [1.03, 1.5]]; const t1 = V(), t2 = V(), t3 = V(), t4 = V(), up = V(), fw = V(), rt = V(), n = V(), F = V(), T = V(), c = V(), vc = V(), q1 = new THREE.Quaternion();
 export class RoverBody {
@@ -54,9 +54,10 @@ export class RoverBody {
 }
 // rocks near a point, from the big list and from the loaded tiles
 export class RockIndex {
-  constructor(terrain) { this.t = terrain; this.cell = new Map(); this.big = new Map(); const R = terrain.rocks, g = terrain.ground; for (let i = 0; i < R.n; i++) { const k = this.key(R.x[i], R.s[i]); if (!this.big.has(k)) this.big.set(k, []); this.big.get(k).push(i); } this.R = R; this.g = g; this.extra = []; }
+  constructor(terrain) { this.t = terrain; this.extra = []; this.rebuild(); }
+  rebuild() { const terrain = this.t; this.cell = new Map(); this.big = new Map(); const R = terrain.rocks, g = terrain.ground; for (let i = 0; i < R.n; i++) { const k = this.key(R.x[i], R.s[i]); if (!this.big.has(k)) this.big.set(k, []); this.big.get(k).push(i); } this.R = R; this.g = g; }
   key(x, s) { return (Math.floor(x / 8) + 512) * 4096 + Math.floor(s / 8) + 512; }
   lists(x, s) { const o = [], a = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = this.key(x + i * 8, s + j * 8); let c = this.cell.get(k); if (!c) { c = (this.big.get(k) || []).map(n => { const R = this.R; return { x: R.x[n], s: R.s[n], D: R.D[n], k: R.k[n], y: this.g.h(R.x[n], R.s[n]) }; }); if (this.cell.size > 400) this.cell.clear(); this.cell.set(k, c); } if (c.length) o.push(c); }
-    for (const t of this.t.tiles.values()) { if (!t.inst) continue; const X = -1024 + t.tx * 64, S = -512 + t.ts * 64; if (x < X - 6 || x > X + 70 || s < S - 6 || s > S + 70) continue; if (!t.small) { t.small = []; const q = t.inst; for (let i = 0; i < q.length; i += 10) if (q[i + 3] > .17 && q[i + 3] <= .56) t.small.push({ x: q[i], y: q[i + 1], s: q[i + 2], D: q[i + 3], k: q[i + 6] }); } a.length = 0; o.push(t.small); }
+    for (const t of this.t.tiles.values()) { if (!t.inst) continue; const X = L1.x0 + t.tx * 64, S = L1.s0 + t.ts * 64; if (x < X - 6 || x > X + 70 || s < S - 6 || s > S + 70) continue; if (!t.small) { t.small = []; const q = t.inst; for (let i = 0; i < q.length; i += 10) if (q[i + 3] > .17 && q[i + 3] <= .56) t.small.push({ x: q[i], y: q[i + 1], s: q[i + 2], D: q[i + 3], k: q[i + 6] }); } a.length = 0; o.push(t.small); }
     if (this.extra.length) o.push(this.extra); return o; }
 }

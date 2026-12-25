@@ -39,12 +39,12 @@ vec3 shadeGround(G g,vec3 P,vec3 V,float dist,float extraShade){
 }
 `;
 const VS = VS_HEAD + /* glsl */`
-in vec3 position; out vec3 vP; flat out int vL; out vec2 vUv; uniform highp usampler2D uIdx;
-void main(){ vec3 o=modelMatrix[3].xyz; vec3 P=position+o; vP=P; vec2 t=vec2(o.x,-o.z)-vec2(${L1.x0}.,${L1.s0}.); ivec2 c=ivec2(floor((t+.01)/64.)); vL=-1;
+in vec3 position; out vec3 vP; flat out int vL; out vec2 vUv; uniform highp usampler2D uIdx; uniform vec2 uOrg;
+void main(){ vec3 o=modelMatrix[3].xyz; vec3 P=position+o; vP=P; vec2 t=vec2(o.x,-o.z)-uOrg; ivec2 c=ivec2(floor((t+.01)/64.)); vL=-1;
 #ifdef NEAR
  vL=int(texelFetch(uIdx,c,0).r)-1;
 #endif
- vUv=(vec2(P.x,-P.z)-vec2(${L1.x0}.,${L1.s0}.))/64.-vec2(c); gl_Position=projectionMatrix*(viewMatrix*vec4(P,1.)); }`;
+ vUv=(vec2(P.x,-P.z)-uOrg)/64.-vec2(c); gl_Position=projectionMatrix*(viewMatrix*vec4(P,1.)); }`;
 const FS = GROUND + /* glsl */`
 in vec3 vP; flat in int vL; in vec2 vUv;
 #ifdef CANYON
@@ -73,7 +73,7 @@ export class Terrain {
   start(base, meta, occ = []) {
     this.meta = meta; const r = this.r;
     this.uL0 = { value: rawTex(r, { array: true, w: TN, h: TN, layers: LAYERS, ifmt: 'RGB10_A2', fmt: 'RGBA', type: 'UNSIGNED_INT_2_10_10_10_REV', levels: 3, aniso: this.q.aniso }) };
-    this.uIdx = { value: rawTex(r, { w: 32, h: 64, ifmt: 'R8UI', fmt: 'RED_INTEGER', type: 'UNSIGNED_BYTE', mips: [new Uint8Array(2048)], mag: 'NEAREST' }) }; this.idx = new Uint8Array(2048);
+    this.uIdx = { value: rawTex(r, { w: 32, h: 80, ifmt: 'R8UI', fmt: 'RED_INTEGER', type: 'UNSIGNED_BYTE', mips: [new Uint8Array(2560)], mag: 'NEAREST' }) }; this.idx = new Uint8Array(2560); this.win = 0; this.wins = [];
     this.uSoil = { value: null }; this.uMap1 = { value: null }; this.uMap2 = { value: null }; this.uAlb = { value: null };
     return new Promise((ok, bad) => {
       this.ok = ok; this.bad = bad; const on = m => { try { this.msg(m); } catch (e) { bad(e); } };
@@ -91,16 +91,26 @@ export class Terrain {
     else if (m.t === 'soil') this.uSoil.value = rawTex(r, { w: 1024, h: 1024, ifmt: 'RGBA8', fmt: 'RGBA', type: 'UNSIGNED_BYTE', mips: m.mips, wrap: 'REPEAT', aniso: this.q.aniso });
     else if (m.t === 'L2') this.uMap2.value = rawTex(r, { w: 2048, h: 2048, ifmt: 'RGB10_A2', fmt: 'RGBA', type: 'UNSIGNED_INT_2_10_10_10_REV', mips: m.mips, aniso: 4 });
     else if (m.t === 'L1') this.uMap1.value = rawTex(r, { w: 2048, h: 4096, ifmt: 'RGB10_A2', fmt: 'RGBA', type: 'UNSIGNED_INT_2_10_10_10_REV', mips: m.mips, aniso: this.q.aniso });
-    else if (m.t === 'ready') { this.ready = true; this.ok(this); }
-    else if (m.t === 'node') { this.flight--; if (m.gen === this.gen) this.addNode(m); }
-    else if (m.t === 'tile') { this.flight--; this.addTile(m); }
+    else if (m.t === 'win') { this.wins[1] = { L: m.L, l1: m.l1, l2: m.l2, dyn: m.dyn, rocks: m.rocks, alb: rawTex(r, { w: m.L.w / 2, h: m.L.h / 2, ifmt: 'RG8', fmt: 'RG', type: 'UNSIGNED_BYTE', mips: [m.den] }) }; }
+    else if (m.t === 'win2') this.wins[1].m2 = rawTex(r, { w: 2048, h: 2048, ifmt: 'RGB10_A2', fmt: 'RGBA', type: 'UNSIGNED_INT_2_10_10_10_REV', mips: m.mips, aniso: 4 });
+    else if (m.t === 'win1') { const w = this.wins[1], mx = r.getContext().getParameter(r.getContext().MAX_TEXTURE_SIZE); let { w: a, h: b } = w.L, l = m.mips; while (Math.max(a, b) > mx) { l = l.slice(1); a >>= 1; b >>= 1; } w.m1 = rawTex(r, { w: a, h: b, ifmt: 'RGB10_A2', fmt: 'RGBA', type: 'UNSIGNED_INT_2_10_10_10_REV', mips: l, aniso: this.q.aniso }); }
+    else if (m.t === 'winready') { this.wins[1].ok = true; this.winOk && this.winOk(); }
+    else if (m.t === 'ready') { const g = this.ground; this.wins[0] = { L: { ...L1 }, l1: g.l1, l2: g.l2, dyn: g.dyn, rocks: this.rocks, alb: this.uAlb.value, m1: this.uMap1.value, m2: this.uMap2.value, ok: true }; this.ready = true; this.ok(this); }
+    else if (m.t === 'node') { if (m.gen !== this.gen) return; this.flight--; this.addNode(m); }
+    else if (m.t === 'tile') { if (m.gen !== this.gen) return; this.flight--; this.addTile(m); }
   }
   makeMats() {
-    const q = { value: this.q.level }; const common = { uL0: this.uL0, uSoil: this.uSoil, uAlb: this.uAlb, uIdx: this.uIdx, uQ: q };
+    const q = { value: this.q.level }; const common = { uL0: this.uL0, uSoil: this.uSoil, uAlb: this.uAlb, uIdx: this.uIdx, uQ: q, uOrg: this.uOrg = { value: new THREE.Vector2(L1.x0, L1.s0) } };
     const near = { ...common, uMap: this.uMap1, uMapR: { value: new THREE.Vector4(L1.x0 - .5, L1.s0 - .5, 1 / L1.w, 1 / L1.h) } }, far = { ...common, uMap: this.uMap2, uMapR: { value: new THREE.Vector4(L2.x0 - 4, L2.s0 - 4, 1 / (2048 * 8), 1 / (2048 * 8)) } };
     this.near = near; this.uWall = { value: null }; this.uCut = { value: null }; this.uRim = { value: null }; this.uCutR = { value: new THREE.Vector4(1e6, 1e6, 1, 1) }; this.uCutY = { value: 0 }; this.uHole = { value: [0, 0, 0, 0, 0, 0].map(() => new THREE.Vector4(0, -1e4, 0, 0)) };
     this.mNear = mat({ name: 'ground', vs: VS, fs: FS, defines: { NEAR: 1 }, uniforms: near }); this.mFar = mat({ name: 'groundFar', vs: VS, fs: FS, uniforms: far });
     this.mCanyon = mat({ name: 'canyon', vs: VS, fs: FS, defines: { NEAR: 1, CANYON: 1 }, uniforms: { ...near, uWall: this.uWall, uHole: this.uHole, uCut: this.uCut, uCutR: this.uCutR, uRim: this.uRim } });
+  }
+  // the country west of the strobe: fetched and worked out once, in the background
+  second(base, occ) { return this.w2 || (this.w2 = new Promise(ok => { this.winOk = ok; this.post({ t: 'second', base, meta: this.meta, occ }); })); }
+  use(i) {
+    const w = this.wins[i], g = this.ground; Object.assign(L1, w.L); g.l1 = w.l1; g.l2 = w.l2; g.dyn = w.dyn; this.rocks = w.rocks; this.uAlb.value = w.alb; this.uMap1.value = w.m1; this.uMap2.value = w.m2; this.uOrg.value.set(L1.x0, L1.s0); this.near.uMapR.value.set(L1.x0 - .5, L1.s0 - .5, 1 / L1.w, 1 / L1.h); this.win = i; this.gen++;
+    for (const [k, t] of [...this.tiles]) if (t.layer >= 0) this.dropTile(k, t); this.tiles.clear(); this.idx.fill(0); upload(this.r, this.uIdx.value, this.idx, 0); for (const n of this.nodes.values()) { this.group.remove(n.mesh); n.mesh.geometry.dispose(); } this.nodes.clear(); this.show = []; this.want = []; this.wantT = []; this.pending && this.pending.clear(); this.flight = 0; this.sel.set(1e9, 0, 0); this.dirty = true; this.post({ t: 'use', i });
   }
   key(k, x, s) { return k * 4194304 + x * 2048 + s; }
   addNode(m) {
@@ -142,7 +152,7 @@ export class Terrain {
   }
   tilesFor(p, vel) {
     const s = -p.z, R = 84, l = []; const lead = vel ? 5 : 0, px = p.x + (vel ? vel.x * lead : 0), ps = s + (vel ? -vel.z * lead : 0);
-    const add = (x, y, r) => { for (let ts = Math.floor((y - r - L1.s0) / TILE); ts <= Math.floor((y + r - L1.s0) / TILE); ts++) for (let tx = Math.floor((x - r - L1.x0) / TILE); tx <= Math.floor((x + r - L1.x0) / TILE); tx++) { if (tx < 0 || ts < 0 || tx > 31 || ts > 62) continue; const X = L1.x0 + tx * TILE, S = L1.s0 + ts * TILE, d = Math.hypot(Math.max(X - x, 0, x - X - TILE), Math.max(S - y, 0, y - S - TILE)); if (d > r) continue; const key = ts * 32 + tx, t = this.tiles.get(key); if (t) t.used = this.frame; else l.push({ tx, ts, key, d }); } };
+    const add = (x, y, r) => { for (let ts = Math.floor((y - r - L1.s0) / TILE); ts <= Math.floor((y + r - L1.s0) / TILE); ts++) for (let tx = Math.floor((x - r - L1.x0) / TILE); tx <= Math.floor((x + r - L1.x0) / TILE); tx++) { if (tx < 0 || ts < 0 || tx >= L1.w / TILE || ts >= L1.h / TILE - 1) continue; const X = L1.x0 + tx * TILE, S = L1.s0 + ts * TILE, d = Math.hypot(Math.max(X - x, 0, x - X - TILE), Math.max(S - y, 0, y - S - TILE)); if (d > r) continue; const key = ts * 32 + tx, t = this.tiles.get(key); if (t) t.used = this.frame; else l.push({ tx, ts, key, d }); } };
     add(p.x, s, R); if (vel) add(px, ps, 60); l.sort((a, b) => a.d - b.d); this.wantT = l;
   }
   addTile(m) {
