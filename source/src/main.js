@@ -26,6 +26,7 @@ import { Sea } from './sea.js';
 import { Missions } from './mission.js';
 import { hot } from './shifts.js';
 import { robot } from './robot.js';
+import { quake } from './quake.js';
 import { opening, autopilot } from './opening.js';
 import { autopilotRef } from './mission.js'; autopilotRef.fn = autopilot;
 import { rockTop, L1, TILE } from './terrain-core.js';
@@ -43,7 +44,7 @@ const scene = new THREE.Scene(), rig = new THREE.Group(), cam = new THREE.Perspe
 const size = () => { if (renderer.xr.isPresenting) return; const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr)); renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 92 : 78; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 const input = new Input(renderer, canvas), sound = new Sound(), visor = new Visor(cam), S = { mode: 'load', t: 0, clock: 0 };
 const capG = new THREE.Group(); rig.add(capG); const caps = new Captions(capG); caps.p.m.position.set(0, -.36, -1.25); caps.p.m.rotation.x = -.16; caps.el = $('caption'); sound.onLine = (w, t, d) => caps.show(w, t, d + .5, S.clock); const check = new Checklist(), title = plate(25, 8.35, 1536, 512, { order: 46, depth: true }), board = plate(1.5, 1.32, 1024, 900, { order: 975 }); rig.add(title.m, board.m); board.m.position.set(0, .02, -1.55);
-let meta, T, route, tube, body, rover, me, pal, flyer, far, sky, rocks, dust, debris, oldT, newT, shadow, env, props, story, cps, ground, index, mats, lm, potty, flags = [], mis = null; const shifts = { hot, robot };
+let meta, T, route, tube, body, rover, me, pal, flyer, far, sky, rocks, dust, debris, oldT, newT, shadow, env, props, story, cps, ground, index, mats, lm, potty, flags = [], mis = null; const shifts = { hot, robot, quake };
 const base = new URL('data/', document.baseURI).href; const misText = () => { const f = S.mode === 'mis' && S.foot; const b = $('boost'), w = $('wipe'), a = f ? 'Jump' : 'Boost', c = S.mode === 'mis' ? 'Use' : 'Wipe'; if (b.textContent !== a) b.textContent = a; if (w.textContent !== c) w.textContent = c; };
 
 async function load() {
@@ -94,12 +95,12 @@ function begin() {
   if (id === 'start') { titleCard(title); S.title = 7.5; S.introT = 3.2; S.intro = ['b01', 'h01', 'h02', 'b02', 'h03', 'b03', 'b04', 'b05']; } else { S.title = 0; S.intro = id === 'night' ? [] : ['b04', 'b05']; S.introT = 1.5; }
 }
 // the jobs on foot, between the race and the flight
-const ORDER = ['hot', 'robot']; shifts.open = opening; function mission(id, cold) {
+const ORDER = ['hot', 'robot', 'quake']; shifts.open = opening; function mission(id, cold) {
   const sh = shifts[id], go = () => { S.card = null; S.mode = 'mis'; S.met = false; S.chase = false; S.caught = true; S.cold = 0; S.fadeTo = 0; mis.begin(sh, () => next(id, sh)); }; if (id !== 'open') S.margin = S.margin === undefined ? S.gap : S.margin; if (!cold && mis.uNav) { go(); return; }
   hold(sh.card, sh.card ? 3000 : 500, () => mis.load(), go, cold); }
 function hold(card, ms, load, go, cut) { S.mode = 'hold'; S.fadeTo = 1; if (cut) visor.fade.value = 1; S.card = card || null; if (card) interCard(card); const t0 = performance.now(), tk = S.tk = {}; Promise.resolve(load && load()).then(() => new Promise(r => setTimeout(r, Math.max(0, ms - (performance.now() - t0))))).then(() => { if (S.tk === tk && S.mode === 'hold') go(); }).catch(e => { console.error(e); toMenu(false); }); }
 function next(id, sh) { // one job done: on to the next
-  if (id === 'open') { mis.leave(); $('from').value = 'start'; S.noOpen = true; begin(); S.noOpen = false; return; } const n = ORDER[ORDER.indexOf(id) + 1]; S.fadeTo = 1; const tk = S.tk = {}; setTimeout(() => { if (S.tk !== tk || S.mode !== 'mis') return; if (n) { mis.leave(); mission(n, true); } else { mis.leave(); hold(['TO BE CONTINUED', 'MISSION 3 IS ON THE WAY'], 4500, null, () => { S.card = null; S.mode = 'drive'; boardFlyer(); }); } }, 1500); }
+  if (id === 'open') { mis.leave(); $('from').value = 'start'; S.noOpen = true; begin(); S.noOpen = false; return; } const n = ORDER[ORDER.indexOf(id) + 1]; S.fadeTo = 1; const tk = S.tk = {}; setTimeout(() => { if (S.tk !== tk || S.mode !== 'mis') return; if (n) { mis.leave(); mission(n, true); } else { mis.leave(); S.mode = 'drive'; boardFlyer(); } }, 1500); }
 /* chapters after the flight: each has its own scene, its own rules and its own frame() */
 const chaps = {}, voidScene = new THREE.Scene(), inter = plate(1.5, .44, 1536, 450, { order: 995 }); rig.add(inter.m); // white words on black between chapters
 function interCard(L) { const { x, c, t } = inter; x.clearRect(0, 0, c.width, c.height); x.textAlign = 'center'; x.letterSpacing = '10px'; x.fillStyle = '#f4efe4'; x.font = '700 120px "Barlow Condensed", Arial, sans-serif'; x.fillText(L[0], c.width / 2, 200); x.letterSpacing = '4px'; x.fillStyle = '#e9a24b'; x.font = '600 52px "Barlow Condensed", Arial, sans-serif'; x.fillText(L[1], c.width / 2, 300); x.letterSpacing = '0px'; t.needsUpdate = true; }

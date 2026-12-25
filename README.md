@@ -88,6 +88,8 @@ The game watches its own frame rate in the headset and steps quality down when i
 - Gravity is a sixth of ours. Dust has no air to hang in, so every grain flies a clean arc and drops.
 - The Apollo science stations ran on a finned plutonium generator, just like the one you fetch. On Apollo 12 the fuel stuck in its cask in the cold, and the crew got it out by hitting the cask with a hammer.
 - Apollo 12 really did walk down into a crater to a dead robot, Surveyor 3, and cut pieces off it with bolt cutters. That one did not look back.
+- Moonquakes are real. The Apollo instruments felt shallow ones as strong as magnitude 5.5, and the shaking could go on for more than ten minutes.
+- From Apollo 14 on, crews carried a hose for hooking two suits together. The real one shared cooling water. Yours shares the air as well.
 - A hilltop keeps the sun after the plain goes dark, because it sees over the horizon.
 - Thirty miles up, the horizon sits fourteen degrees below level, and the Moon turns under you fast enough that the sun really does set in about five minutes.
 - Shadows are worked out from the terrain itself for the exact height of the sun, which is why they stretch as you drive.
