@@ -34,6 +34,7 @@ vec3 shadeGround(G g,vec3 P,vec3 V,float dist,float extraShade){
   c+=A*uEarthCol*(lunar(N,uEarthDir,V)*8.*ao*smoothstep(-.1,.3,dot(normalize(vec3(-g.m.x,1.,g.m.y)),uEarthDir)))+A*uFill*(ao*(.7+.3*N.y)*3.);
   if(uLamp.w>0.){ vec3 l=lampLight(P); c+=A*l*lunar(N,lampDir(P),V)*1.5; }
   if(uFlash.w>0.){ vec3 l,f=flashLight(P,l); c+=A*f*lunar(N,l,V); }
+  if(uPtC[0].r>0.){ vec3 l,f=ptLight(0,P,l); c+=A*f*lunar(N,l,V); } if(uPtC[1].r>0.){ vec3 l,f=ptLight(1,P,l); c+=A*f*lunar(N,l,V); }
   return c;
 }
 `;

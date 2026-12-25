@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { objMat, depthMat } from './objects.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _x = V(), _y = V(), _z = V(), _t = V();
 // rotation whose -Z axis is d, with up hint u
-function basis(m, d, u, o) { _z.copy(d).negate().normalize(); _x.crossVectors(u, _z).normalize(); _y.crossVectors(_z, _x); return m.makeBasis(_x, _y, _z).setPosition(o); }
+export function basis(m, d, u, o) { _z.copy(d).negate().normalize(); _x.crossVectors(u, _z).normalize(); _y.crossVectors(_z, _x); return m.makeBasis(_x, _y, _z).setPosition(o); }
 export class Arm {
   constructor(parts, body, side, mats, shadow, player) {
     this.side = side; const X = parts.extra; this.S = V(...X.shoulder); this.u = X.upper; this.f = X.fore; this.B = [new THREE.Matrix4(), new THREE.Matrix4()]; const ub = { uB: { value: this.B } }, df = mats.defs || {}, un = mats.unis || {}, m = objMat(player ? { BONES: 2, STRIPE: 1, ...df } : { BONES: 2, ...df }, { ...ub, ...un });
@@ -32,8 +32,8 @@ export class Astronaut {
     if (o.player) { this.head.visible = false; const lite = this.body.geometry.userData.lite; this.trimNeck(); this.body.geometry.userData.lite = lite; this.check = add(parts.check.g, m.solid, this.L.wrist); if (m.check) this.page = add(parts.checkface.g, m.check, this.L.wrist); }
   }
 }
-Astronaut.prototype.trimNeck = function () { // the wearer never sees the collar from inside the helmet
-  const g = this.body.geometry, p = g.attributes.position, i = g.index.array, o = []; for (let k = 0; k < i.length; k += 3) { let c = 0; for (let j = 0; j < 3; j++) { const v = i[k + j]; if (p.getY(v) > .492 && Math.hypot(p.getX(v), p.getZ(v) + .006) < .182) c++; } if (c < 3) o.push(i[k], i[k + 1], i[k + 2]); } const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(new THREE.BufferAttribute(new Uint16Array(o), 1)); n.boundingSphere = g.boundingSphere; n.userData.lite = g.userData.lite; this.body.geometry = n; };
+Astronaut.prototype.trimNeck = function (mesh = this.body) { // the wearer never sees the collar from inside the helmet
+  const g = mesh.geometry, p = g.attributes.position, i = g.index.array, o = []; for (let k = 0; k < i.length; k += 3) { let c = 0; for (let j = 0; j < 3; j++) { const v = i[k + j]; if (p.getY(v) > .492 && Math.hypot(p.getX(v), p.getZ(v) + .006) < .182) c++; } if (c < 3) o.push(i[k], i[k + 1], i[k + 2]); } const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(new THREE.BufferAttribute(new Uint16Array(o), 1)); n.boundingSphere = g.boundingSphere; n.userData.lite = g.userData.lite; mesh.geometry = n; };
 export function flagTexture() { // US flag, drawn stripe by stripe
   const c = document.createElement('canvas'); c.width = 190 * 2; c.height = 200; const x = c.getContext('2d'); for (let i = 0; i < 13; i++) { x.fillStyle = i & 1 ? '#cfcac0' : '#8c1c26'; x.fillRect(0, i * 200 / 13, 380, 200 / 13 + 1); } x.fillStyle = '#1d2a55'; x.fillRect(0, 0, 152, 200 * 7 / 13); x.fillStyle = '#d8d4ca';
   for (let r = 0; r < 9; r++) for (let k = 0; k < (r & 1 ? 5 : 6); k++) { const X = (r & 1 ? 25.3 : 12.6) + k * 25.3, Y = 10.8 * (r + 1); x.beginPath(); for (let j = 0; j < 10; j++) { const a = j * Math.PI / 5 - Math.PI / 2, R = j & 1 ? 1.9 : 4.6; x[j ? 'lineTo' : 'moveTo'](X + R * Math.cos(a), Y + R * Math.sin(a)); } x.fill(); }

@@ -13,7 +13,7 @@ export function startCore(post) {
     const l1 = decodeHeights(r1, L1.w, L1.h, meta.L1.unit, meta.L1.base), l2 = decodeHeights(r2, L2.w, L2.h, meta.L2.unit, meta.L2.base);
     const a = decodeHeights(ra, 1024, 1024, 1, -32768), b = decodeHeights(rb, 1024, 1024, meta.tileB.unit, -32768 * meta.tileB.unit);
     const n = 1024 * 2048, den = new Uint8Array(n * 2); for (let j = 0, k = 0; j < 2048; j++) { let u = 0, v = 0; for (let i = 0; i < 1024; i++, k++) { u = (u + rd[k]) & 255; v = (v + rd[k + n]) & 255; den[k * 2] = u; den[k * 2 + 1] = v; } }
-    const rocks = decodeRocks(rr, meta.rocks), g = new Ground(l1, l2, b, meta); syn = new Synth(g, den, rocks, meta.route.pts, m.occ || []);
+    const rocks = decodeRocks(rr, meta.rocks), g = new Ground(l1, l2, b, meta); g.hem(); syn = new Synth(g, den, rocks, meta.route.pts, m.occ || []);
     post({ t: 'heights', l1: new Float32Array(l1), l2: new Float32Array(l2), b: new Float32Array(b), den: new Uint8Array(den), rocks });
     const soil = packSoil(a, meta.tileA.unit); post({ t: 'soil', mips: soil }, soil.map(x => x.buffer));
     while (queue.length) run(queue.shift());

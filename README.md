@@ -4,9 +4,11 @@ Night crosses the Moon at ten miles an hour. Your rover does eleven.
 
 It is Christmas Eve, 1989. Your lander is dead, the way home is a two-seat rocket on a hill two miles west, and the sun is going down behind you. Stay ahead of the dark. If you fall behind, you can catch the sun and make it rise again.
 
+When you get there, the rocket is broken too. So you climb off the rover and start walking.
+
 Then there is the matter of the ship, which is close, but not close enough.
 
-A VR adventure for the Meta Quest 3, played sitting down. About 30 minutes. No downloads, plug-ins or app store: it runs in the headset's own browser.
+A VR adventure for the Meta Quest 3, played sitting down. About 45 minutes. No downloads, plug-ins or app store: it runs in the headset's own browser.
 
 ## Play it
 
@@ -31,6 +33,21 @@ It also runs on a PC through Quest Link (open the page in Chrome on the PC), whe
 Bare hands work too: make a fist and push it like a joystick, and pinch the other hand to boost.
 
 On the ride up, the stick tilts the flyer: keep the white line on the green one.
+
+**On foot**, from the moment you reach the strobe:
+
+| | Headset | Keyboard | Touchscreen |
+|---|---|---|---|
+| Climb off or on (when stopped, or by your seat) | A or X | E | Use button |
+| Walk | Left stick | W A S D | Drag on the left half |
+| Turn | Right stick, or your body | Drag the mouse, or the left and right arrows | Drag on the right half |
+| Jump | A or X | Space | Jump button |
+| Pick up, pull, hold on | Reach and squeeze the grip | E | Use button |
+| Swing the hammer | Swing it | E | Use button |
+
+A row of small lamps along the bottom of your visor leans toward the next place to go and turns green when you face it. The checklist on your left cuff has the distance. Any stone up to the size of a football can be picked up and thrown.
+
+Bare hands: push your left fist to walk and your right fist sideways to turn, and pinch to grab.
 
 **The Long Float** has its own controls, and a card in front of you shows them as you need them:
 
@@ -67,6 +84,8 @@ The game watches its own frame rate in the headset and steps quality down when i
 - The place is the Marius Hills (14° N, 56° W), where there really is a lava tube with a skylight, and local sunset there really did fall on 24 December 1989, about 6 p.m. in Houston. The stars, the Milky Way and the Earth hang where they did that evening.
 - At that latitude the edge of night really does move at a little over nine miles an hour. The game rounds up.
 - Gravity is a sixth of ours. Dust has no air to hang in, so every grain flies a clean arc and drops.
+- The Apollo science stations ran on a finned plutonium generator, just like the one you fetch. On Apollo 12 the fuel stuck in its cask in the cold, and the crew got it out by hitting the cask with a hammer.
+- A hilltop keeps the sun after the plain goes dark, because it sees over the horizon.
 - Thirty miles up, the horizon sits fourteen degrees below level, and the Moon turns under you fast enough that the sun really does set in about five minutes.
 - Shadows are worked out from the terrain itself for the exact height of the sun, which is why they stretch as you drive.
 

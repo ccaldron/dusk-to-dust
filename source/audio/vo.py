@@ -1,5 +1,5 @@
 import os; ROOT=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
-import sys,os,time; sys.path.insert(0,ROOT+'/audio'); from lines import L as L1; from lines2 import L as L2; L={**L1,**L2}
+import sys,os,time; sys.path.insert(0,ROOT+'/audio'); from lines import L as L1; from lines2 import L as L2; from lines3 import L as L3; L={**L1,**L2,**L3}
 import numpy as np, soundfile as sf, onnxruntime as ort
 from kokoro_onnx import Kokoro
 T=os.environ['KOKORO_DIR']+'/'; k=Kokoro(T+'kokoro-v1.0.onnx',T+'voices-v1.0.bin'); O=ROOT+'/audio/raw/'

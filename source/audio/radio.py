@@ -1,6 +1,6 @@
 import os; ROOT=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
 # Runs every line through its radio, encodes, and packs one file with an index.
-import sys,os,json,subprocess; sys.path.insert(0,ROOT+'/audio'); from lines import L as L1; from lines2 import L as L2
+import sys,os,json,subprocess; sys.path.insert(0,ROOT+'/audio'); from lines import L as L1; from lines2 import L as L2; from lines3 import L as L3
 import numpy as np, soundfile as sf
 from scipy.signal import butter,sosfilt,lfilter
 R=ROOT+'/audio/raw/'; O=ROOT+'/public/data/'; SR=24000
@@ -31,3 +31,5 @@ def sheet(L,name):
 import sys
 if len(sys.argv)<2 or 'voice' in sys.argv: sheet(L1,'voice')
 if len(sys.argv)<2 or 'voice2' in sys.argv: sheet(L2,'voice2')
+
+if len(sys.argv)<2 or 'voice3' in sys.argv: sheet(L3,'voice3')

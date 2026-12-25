@@ -8,6 +8,7 @@ export const U = {
   uFill: { value: new THREE.Color(0.0011, 0.00105, 0.00105) },
   uLamp: { value: new THREE.Vector4(0, 0, 0, 0) }, uLampDir: { value: new THREE.Vector3(0, 0, -1) },
   uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uShMat: { value: new THREE.Matrix4() }, uShMap: { value: null }, uShOn: { value: 0 },
+  uPt: { value: [new THREE.Vector4(0, -1e4, 0, .05), new THREE.Vector4(0, -1e4, 0, .05)] }, uPtC: { value: [new THREE.Color(0, 0, 0), new THREE.Color(0, 0, 0)] }, // two bare lamps: whatever glows in your hand, and the light left on at camp
   uTime: { value: 0 }, uSunVis: { value: new THREE.Vector3(0, 0.07, -1) },
 };
 export const SUNDIR = (e, v = new THREE.Vector3()) => v.set(0, Math.sin(e), -Math.cos(e));
@@ -16,7 +17,7 @@ export function sunHeight(s) { const u = U.uSun.value, g = (s - u.x) * u.z; retu
 
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler2DShadow;
-uniform vec3 cameraPosition; uniform vec4 uSun; uniform float uSunI,uExp,uDip,uTime,uShOn; uniform vec3 uEarthDir,uEarthCol,uFill,uLampDir,uSunC; uniform vec4 uLamp,uFlash; uniform mat4 uShMat; uniform sampler2DShadow uShMap;
+uniform vec3 cameraPosition; uniform vec4 uSun; uniform float uSunI,uExp,uDip,uTime,uShOn; uniform vec3 uEarthDir,uEarthCol,uFill,uLampDir,uSunC; uniform vec4 uLamp,uFlash,uPt[2]; uniform vec3 uPtC[2]; uniform mat4 uShMat; uniform sampler2DShadow uShMap;
 #define PA 0.6
 #define HA 0.35
 const vec3 SOIL=vec3(1.0,.952,.885);
@@ -30,6 +31,7 @@ float roverShade(vec3 P,float soft){ if(uShOn<.5) return 1.; vec3 c=(uShMat*vec4
 vec3 lampLight(vec3 P){ vec3 L=uLamp.xyz-P; float d2=dot(L,L); L*=inversesqrt(d2); float c=dot(-L,uLampDir); float sp=smoothstep(.70,.96,c); sp=sp*sp*(.28+.72*smoothstep(.90,.992,c)); return vec3(1.,.93,.80)*(uLamp.w*sp/(d2+3.)); }
 vec3 lampDir(vec3 P){ return normalize(uLamp.xyz-P); }
 vec3 flashLight(vec3 P,out vec3 L){ L=uFlash.xyz-P; float d2=dot(L,L); L*=inversesqrt(d2); return vec3(1.,.97,.9)*(uFlash.w/(d2+40.)); }
+vec3 ptLight(int i,vec3 P,out vec3 L){ L=uPt[i].xyz-P; float d2=dot(L,L); L*=inversesqrt(d2); return uPtC[i]/(d2+uPt[i].w); }
 vec2 decS(vec2 e){ e=e*2.-1.; return PA*e/(1.0005-abs(e)); }
 float decH(float t){ return HA*t/(1.0005-t)-.2; }
 `;

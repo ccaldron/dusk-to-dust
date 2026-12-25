@@ -96,6 +96,7 @@ vec3 shadeObj(vec3 P,vec3 N,vec3 V,vec3 A,float rough,float metal,float ao,float
   vec3 R=reflect(-V,N); vec3 Fr=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.); c+=Fr*envA(R,rough)*ao*(1.+.6*metal);
   if(uLamp.w>0.){ vec3 l=lampLight(P)*.45; vec3 ld=lampDir(P); c+=(Dc+F0*.3)*l*max(dot(N,ld),0.); }
   if(uFlash.w>0.){ vec3 l,f=flashLight(P,l); c+=(Dc+F0)*f*max(dot(N,l),0.)*.6; }
+  for(int i=0;i<2;i++) if(uPtC[i].r>0.){ vec3 l,f=ptLight(i,P,l); float d=max(dot(N,l)*.92+.08,0.); vec3 h=normalize(l+V); c+=(Dc*.5+F0*min(ggx(max(dot(N,h),0.),max(a,.05)),6.)*.35)*f*d*mix(ao,1.,.5); }
   return c; }
 #ifdef CAB
 uniform vec3 uWc[6],uWn[5],uWx[5],uWy[5],uSL,uSC,uAm; uniform vec4 uWp[5]; 
@@ -229,8 +230,8 @@ export class SunShadow {
   // between renders the vehicle has moved but its shadow, seen from the vehicle, has not: carry the last map along
   carry(base) { U.uShMat.value.copy(this.m0).multiply(this.b0).multiply(this.bi.copy(base).invert()); U.uShOn.value = 1; }
   from(base) { (this.b0 = this.b0 || new THREE.Matrix4()).copy(base); this.bi = this.bi || new THREE.Matrix4(); }
-  render(center, e, R = 2.3) {
-    const r = this.r, dir = new THREE.Vector3(0, Math.sin(e), -Math.cos(e)); const c = this.cam; c.left = c.bottom = -R; c.right = c.top = R; c.near = 0; c.far = 8; c.position.copy(center).addScaledVector(dir, 4); c.up.set(0, 1, 0); c.lookAt(center); c.updateMatrixWorld(); c.updateProjectionMatrix();
+  render(center, e, R = 2.3, D = 4) {
+    const r = this.r, dir = new THREE.Vector3(0, Math.sin(e), -Math.cos(e)); const c = this.cam; c.left = c.bottom = -R; c.right = c.top = R; c.near = 0; c.far = D * 2; c.position.copy(center).addScaledVector(dir, D); c.up.set(0, 1, 0); c.lookAt(center); c.updateMatrixWorld(); c.updateProjectionMatrix();
     for (const [s, m, a] of this.items) { m.matrixWorld.copy(s.matrixWorld); let v = s.visible, p = s.parent; while (v && p) { v = p.visible; p = p.parent; } m.visible = a ? !s.userData.noShadow : v; }
     const xr = r.xr.enabled, tgt = r.getRenderTarget(); r.xr.enabled = false; r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, c); r.setRenderTarget(tgt); r.xr.enabled = xr;
     U.uShMat.value.copy(this.bias).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); U.uShOn.value = 1; (this.m0 = this.m0 || new THREE.Matrix4()).copy(U.uShMat.value);

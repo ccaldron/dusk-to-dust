@@ -37,6 +37,8 @@ function cr(t) { const t2 = t * t, t3 = t2 * t; return [-.5 * t3 + t2 - .5 * t, 
 
 export class Ground {
   constructor(l1, l2, b, meta) { this.l1 = l1; this.l2 = l2; this.b = b; this.meta = meta; this.dyn = []; }
+  // the fine map gives way to the coarse one over its last hundred metres, so there is no step where they meet
+  hem() { const { w, h, x0, s0 } = L1, H = this.l1, e = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; for (let j = 0; j < h; j++) { const s = s0 + j, k = Math.max(e(3464, 3578, s), e(-392, -506, s)); for (let i = 0; i < w; i++) { if (k === 0 && i === 122) i = w - 122; const x = x0 + i, q = Math.max(k, e(904, 1018, Math.abs(x))); if (q > 0) { const o = j * w + i; H[o] += (this.far(x, s) - H[o]) * q; } } } }
   base(x, s) { // bicubic 1 m map
     const u = x - L1.x0, v = s - L1.s0; let i = Math.floor(u), j = Math.floor(v);
     if (i < 1 || j < 1 || i > L1.w - 3 || j > L1.h - 3) return this.far(x, s);
