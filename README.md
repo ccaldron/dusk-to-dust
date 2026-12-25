@@ -4,7 +4,9 @@ Night crosses the Moon at ten miles an hour. Your rover does eleven.
 
 It is Christmas Eve, 1989. Your lander is dead, the way home is a two-seat rocket on a hill two miles west, and the sun is going down behind you. Stay ahead of the dark. If you fall behind, you can catch the sun and make it rise again.
 
-A VR drive for the Meta Quest 3, played sitting down. About 15 minutes. No downloads, plug-ins or app store: it runs in the headset's own browser.
+Then there is the matter of the ship, which is close, but not close enough.
+
+A VR adventure for the Meta Quest 3, played sitting down. About 25 minutes. No downloads, plug-ins or app store: it runs in the headset's own browser.
 
 ## Play it
 
@@ -30,6 +32,19 @@ Bare hands work too: make a fist and push it like a joystick, and pinch the othe
 
 On the ride up, the stick tilts the flyer: keep the white line on the green one.
 
+**The Long Float** has its own controls, and a card in front of you shows them as you need them:
+
+| | Headset | Keyboard | Touchscreen |
+|---|---|---|---|
+| Unstrap, climb in | Trigger | Space | Tap |
+| Gas gun | Point the right hand, hold the trigger | W A S D goes where you look | Drag on the left half |
+| Drift | Left stick | W A S D | Drag on the left half |
+| Turn, rise and sink | Right stick | Drag the mouse, W A S D | Drag on the right half |
+| Hold a yellow rail | Grip | By itself | By itself |
+| Open the hatch | Grab the big handle and pull | Space | Tap |
+
+If you run out of gas or drift too far, Boone reels you in and you start over with a full tank.
+
 Boost heats the motors. Spin the wheels in the air to bring the nose up, brake to drop it. The gauge taped to the top of the console is the distance to the dark.
 
 If the motion bothers you, tick **Softer ride** on the start screen. **Start from** jumps to any section.
@@ -43,6 +58,7 @@ The game watches its own frame rate in the headset and steps quality down when i
 - The place is the Marius Hills (14° N, 56° W), where there really is a lava tube with a skylight, and local sunset there really did fall on 24 December 1989, about 6 p.m. in Houston. The stars, the Milky Way and the Earth hang where they did that evening.
 - At that latitude the edge of night really does move at a little over nine miles an hour. The game rounds up.
 - Gravity is a sixth of ours. Dust has no air to hang in, so every grain flies a clean arc and drops.
+- Thirty miles up, the horizon sits fourteen degrees below level, and the Moon turns under you fast enough that the sun really does set in about five minutes.
 - Shadows are worked out from the terrain itself for the exact height of the sun, which is why they stretch as you drive.
 
 The terrain is invented, not surveyed. So is the crew.
@@ -55,7 +71,7 @@ The terrain is invented, not surveyed. So is the crew.
 - Voices: Kokoro text to speech (Apache-2.0).
 - Lettering: Barlow Condensed by Jeremy Tribby and B612 Mono by Airbus (SIL Open Font License).
 - three.js (MIT).
-- Everything else (terrain, rover, spacesuits, flyer, music, radio effects, words) was made for this game.
+- Everything else (terrain, rover, spacesuits, flyer, ship, music, radio effects, words) was made for this game.
 
 ## Changing it
 

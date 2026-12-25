@@ -13,6 +13,8 @@ export class Sound {
     this.ok = true; const get = async f => (await fetch(base + f)).arrayBuffer(); const [vi, vb] = await Promise.all([fetch(base + 'voice.json').then(r => r.json()), get('voice.bin')]); this.vi = vi; this.vb = vb; this.tr = {}; 
     await Promise.all(['vast', 'pulse', 'danger', 'sunrise', 'finale'].map(async k => { try { this.tr[k] = await A.decodeAudioData(await get('m_' + k + '.mp3')); } catch (err) { /* music is optional */ } })); return this;
   }
+  async more(base, name, music = []) { // later chapters bring their own lines and cues
+    if (!this.ok) return; const get = async f => (await fetch(base + f)).arrayBuffer(); const [vi, vb] = await Promise.all([fetch(base + name + '.json').then(r => r.json()), get(name + '.bin')]); for (const k in vi) this.vi[k] = [...vi[k].slice(0, 5), vb]; for (const k of music) try { this.tr[k] = await this.a.decodeAudioData(await get('m_' + k + '.mp3')); } catch (e) { /* music is optional */ } }
   resume() { if (this.a && this.a.state !== 'running') return this.a.resume(); }
   loops() { // three stems on one clock, crossfaded by the game
     if (this.st || !this.tr.vast) return; const t = this.a.currentTime + .1; this.st = {}; for (const k of ['vast', 'pulse', 'danger']) if (this.tr[k]) { const s = this.a.createBufferSource(), g = this.a.createGain(); s.buffer = this.tr[k]; s.loop = true; s.loopStart = 0; s.loopEnd = 64; g.gain.value = 0; s.connect(g).connect(this.duck); s.start(t); this.st[k] = { s, g }; }
@@ -40,6 +42,6 @@ export class Sound {
     // breathing and pulse follow the danger
     this.br -= dt; if (this.br <= 0) { const p = 2.1 - 1.15 * s.stress; this.inh = !this.inh; this.breathe(this.inh, .5 + .6 * s.stress, p * .72); this.br = p; } this.hb -= dt; if (this.hb <= 0) { this.heart(Math.max(0, s.stress - .35) * .9); this.hb = 60 / (72 + 70 * s.stress); }
     // radio
-    this.now += dt; if (this.cur) { if (this.now > this.cur.end) this.cur = null; } else if (this.q.length) { const n = this.q.shift(), v = this.vi[n.id]; const c = this.cur = { id: n.id, end: this.now + v[2] + n.gap }; this.onLine && this.onLine(v[3], v[4], v[2]); set(this.duck.gain, .45, .15); set(this.duck2.gain, .6, .2); this.a.decodeAudioData(this.vb.slice(v[0], v[0] + v[1])).then(b => { if (this.cur !== c) return; const src = this.a.createBufferSource(); src.buffer = b; src.connect(this.radio); src.start(); c.src = src; c.end = this.now + b.duration + n.gap; }).catch(() => {}); } else { set(this.duck.gain, 1, .8); set(this.duck2.gain, 1, .8); }
+    this.now += dt; if (this.cur) { if (this.now > this.cur.end) this.cur = null; } else if (this.q.length) { const n = this.q.shift(), v = this.vi[n.id]; const c = this.cur = { id: n.id, end: this.now + v[2] + n.gap }; this.onLine && this.onLine(v[3], v[4], v[2]); set(this.duck.gain, .45, .15); set(this.duck2.gain, .6, .2); this.a.decodeAudioData((v[5] || this.vb).slice(v[0], v[0] + v[1])).then(b => { if (this.cur !== c) return; const src = this.a.createBufferSource(); src.buffer = b; src.connect(this.radio); src.start(); c.src = src; c.end = this.now + b.duration + n.gap; }).catch(() => {}); } else { set(this.duck.gain, 1, .8); set(this.duck2.gain, 1, .8); }
   }
 }

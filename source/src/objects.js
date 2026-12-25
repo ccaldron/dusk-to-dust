@@ -74,11 +74,22 @@ const FS = OBJ + /* glsl */`
 #ifdef FACE
 uniform sampler2D uFace; uniform vec4 uFaceR; uniform float uGlow;
 #endif
+#ifdef SKIN
+uniform sampler2D uSkA,uSkN; uniform mat4 modelMatrix;
+#endif
 void main(){ vec3 V=cameraPosition-vP; float dist=length(V); V/=dist; vec3 N=normalize(vN); 
  #ifdef TWO
  if(!gl_FrontFacing) N=-N;
  #endif
- vec3 A=vC.rgb*vC.rgb; float rough=vR.x,metal=vR.y,ao=vC.a; 
+ vec3 A=vC.rgb*vC.rgb; float rough=vR.x,metal=vR.y,ao=vC.a; float dL=vD; vec2 dU=vUv; 
+ #ifdef TORSO
+ if(vO.y<.10&&vO.z<.05||vO.z<-.30&&vO.y<.20) discard;
+ #endif
+ #ifdef SKIN
+ if(vD>8.5){ // painted hull: one unwrapped picture for brightness, roughness, metal, relief and cut-outs
+  float az=atan(vO.z,vO.x),bk=step(1.7453293,abs(az)); float m=mix(az,sign(az)*3.4906585-az,bk); vec2 su=vec2(.5-m/3.4906585,(2.8-vO.y)/10.2); vec4 q=texture(uSkN,su); if(q.b<.5) discard; vec4 p=texture(uSkA,su); vec2 e=q.xy*2.-1.,g=.35*e/(1.004-abs(e)); float ca=cos(az),sa=sin(az),cn=step(.36,vO.y)*step(vO.y,2.56);
+  vec3 Tu=vec3(sa,0.,-ca)*(1.-2.*bk),Tv=mix(vec3(0.,-1.,0.),vec3(.544*ca,-.839,.544*sa),cn); N=normalize(N-mat3(modelMatrix)*(Tu*g.x+Tv*g.y)*(1.-smoothstep(8.,30.,dist)*.6)); A=vec3(1.,.988,.965)*p.r*p.r; rough=p.g; metal=p.b; dL=mix(2.,3.,cn); dU=vUv*mix(3.,2.2,cn); }
+ #endif
  #ifdef VISOR
  { if(dot(N,V)<0.) N=-N; float nv=max(dot(N,V),0.); vec3 R=reflect(-V,N); vec3 e=envA(R,.03); if(uEnvOn>.5){ vec4 q=textureLod(uEnv,R,0.); vec3 x=q.rgb*q.rgb/uEnvE; e=uEnvOn>1.5?mix(e,x,q.a):x; } vec3 g=mix(vec3(.95,.60,.22),vec3(1.,.86,.62),pow(1.-nv,3.)); float t=sunTan(-vP.z)+dip(vP.y); vec3 L=sunDir(t); float v=sunOn(vP)*roverShade(vP,.004); float s=max(dot(R,L),0.); vec3 c=e*g*(.75+.6*pow(1.-nv,3.)); c+=g*uObjSun*uSunI*v*(pow(s,900.)*60.+pow(s,60.)*.9+.05*max(dot(N,L),0.)); vec4 n=texture(uDet,vec3(vO.xy*4.,8.)); float du=clamp(uDust*(n.g*1.8-.55)+uDust*.25*smoothstep(.0,-.15,vO.y-.70),0.,.6); c=mix(c,SOIL*.10*(uObjSun*uSunI*v*max(dot(N,L),0.)+uGround*.6),du); if(uLamp.w>0.) c+=g*.02*lampLight(vP); oC=vec4(finish(c),1.); return; }
  #endif
@@ -90,7 +101,11 @@ void main(){ vec3 V=cameraPosition-vP; float dist=length(V); V/=dist; vec3 N=nor
  vec3 f=texture(uFace,fu).rgb; vec3 E=f*f*smoothstep(.45,.9,max(f.r,f.g))*uGlow; A=f*f; rough=.5; metal=0.;
  vec3 c=shadeObj(vP,N,V,A,rough,metal,ao,roverShade(vP,.004))+E*vec3(.45,1.,.75); oC=vec4(finish(c),1.);
  #else
- vec4 d=texture(uDet,vec3(vUv,vD)); 
+ vec4 d=texture(uDet,vec3(dU,dL)); 
+ #ifdef SKIN
+ if(vD>8.5&&dL<2.5) d=mix(vec4(.5),d,.28);
+ #endif
+
  #ifdef MESHA
  float cov=d.a; cov=(cov-.5)/max(fwidth(cov),.0001)+.5; cov=mix(clamp(cov,0.,1.),.62,smoothstep(.10,.35,length(fwidth(vUv))*6.)); if(cov<.04) discard; 
  #else
