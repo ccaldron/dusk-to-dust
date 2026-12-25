@@ -47,17 +47,18 @@ void main(){ vec3 o=modelMatrix[3].xyz; vec3 P=position+o; vP=P; vec2 t=vec2(o.x
 const FS = GROUND + /* glsl */`
 in vec3 vP; flat in int vL; in vec2 vUv;
 #ifdef CANYON
-uniform sampler2D uWall; uniform vec4 uHole[6];
+uniform sampler2D uWall,uCut,uRim; uniform vec4 uHole[6],uCutR;
 #endif
 void main(){
   vec3 V=cameraPosition-vP; float dist=length(V); V/=dist;
   #ifdef CANYON
-  for(int i=0;i<4;i+=2){ vec4 a=uHole[i],b=uHole[i+1]; vec3 d=vP-a.xyz; float u=d.x*b.z+d.z*b.w,v=(d.x*b.w-d.z*b.z)/max(b.x,.1); if(abs(u)<a.w&&abs(v)<1.&&d.y>(i==0?-3.:.34)&&d.y<b.y*sqrt(max(0.,1.-v*v))) discard; }
+  { vec4 a=uHole[2],b=uHole[3]; vec3 d=vP-a.xyz; float u=d.x*b.z+d.z*b.w; vec2 c=vec2(d.z*b.z-d.x*b.w,d.y-b.x); if(abs(u)<a.w&&d.y>.30&&dot(c,c)<200.&&length(c)<textureLod(uRim,vec2(atan(c.y,c.x)*.1591549,.5),0.).x) discard; }
+  float brow=0.; { vec2 u=(vec2(vP.x,-vP.z)-uCutR.xy)*uCutR.zw; if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){ vec2 d=textureLod(uCut,u,0.).xy; if(d.x>0.||d.x>-2.5&&vP.y<d.y+uHole[5].x-.2) discard; brow=smoothstep(-.75,-.12,d.x); } } // the tunnel mouth, with bare rock along its edge
   if(length(vP.xz-uHole[4].xz)<uHole[4].w) discard;
   #endif
   G g=ground(vP,dist,vL,vUv);
   #ifdef CANYON
-  float st=length(g.p); float w=smoothstep(.62,1.05,st); 
+  float st=length(g.p); float w=max(smoothstep(.62,1.05,st),brow); 
   if(w>0.){ vec4 a=textureGrad(uWall,vec2(vP.x,vP.y)*.085,dFdx(vP.xy)*.085,dFdy(vP.xy)*.085); vec4 b=textureGrad(uWall,vec2(vP.x,vP.y)*.021+.3,dFdx(vP.xy)*.021,dFdy(vP.xy)*.021); vec2 e=(a.xy-.5)*1.9+(b.xy-.5)*1.7; g.p+=e*w*vec2(1.,-1.)*max(1.,st*.8); g.alb=mix(g.alb,(.55+.8*a.z)*(.7+.6*b.z),w); g.H=mix(g.H,g.H-.02,w); }
   #endif
   vec3 c=shadeGround(g,vP,V,dist,dist<90.?roverShade(vP,.02):1.);
@@ -96,9 +97,9 @@ export class Terrain {
   makeMats() {
     const q = { value: this.q.level }; const common = { uL0: this.uL0, uSoil: this.uSoil, uAlb: this.uAlb, uIdx: this.uIdx, uQ: q };
     const near = { ...common, uMap: this.uMap1, uMapR: { value: new THREE.Vector4(L1.x0 - .5, L1.s0 - .5, 1 / L1.w, 1 / L1.h) } }, far = { ...common, uMap: this.uMap2, uMapR: { value: new THREE.Vector4(L2.x0 - 4, L2.s0 - 4, 1 / (2048 * 8), 1 / (2048 * 8)) } };
-    this.near = near; this.uWall = { value: null }; this.uHole = { value: [0, 0, 0, 0, 0, 0].map(() => new THREE.Vector4(0, -1e4, 0, 0)) };
+    this.near = near; this.uWall = { value: null }; this.uCut = { value: null }; this.uRim = { value: null }; this.uCutR = { value: new THREE.Vector4(1e6, 1e6, 1, 1) }; this.uCutY = { value: 0 }; this.uHole = { value: [0, 0, 0, 0, 0, 0].map(() => new THREE.Vector4(0, -1e4, 0, 0)) };
     this.mNear = mat({ name: 'ground', vs: VS, fs: FS, defines: { NEAR: 1 }, uniforms: near }); this.mFar = mat({ name: 'groundFar', vs: VS, fs: FS, uniforms: far });
-    this.mCanyon = mat({ name: 'canyon', vs: VS, fs: FS, defines: { NEAR: 1, CANYON: 1 }, uniforms: { ...near, uWall: this.uWall, uHole: this.uHole } });
+    this.mCanyon = mat({ name: 'canyon', vs: VS, fs: FS, defines: { NEAR: 1, CANYON: 1 }, uniforms: { ...near, uWall: this.uWall, uHole: this.uHole, uCut: this.uCut, uCutR: this.uCutR, uRim: this.uRim } });
   }
   key(k, x, s) { return k * 4194304 + x * 2048 + s; }
   addNode(m) {
@@ -146,7 +147,7 @@ export class Terrain {
   addTile(m) {
     const key = m.ts * 32 + m.tx; let t = this.tiles.get(key); if (!t) return;
     if (t.layer < 0) { if (!this.free.length) { let o = null, ok = null; for (const [k, q] of this.tiles) if (q.layer >= 0 && (!o || q.used < o.used)) { o = q; ok = k; } this.dropTile(ok, o); } t.layer = this.free.pop(); }
-    m.mips.forEach((d, i) => upload(this.r, this.uL0.value, d, i, t.layer)); this.idx[key] = t.layer + 1; upload(this.r, this.uIdx.value, this.idx, 0); t.inst = m.inst; this.onTile && this.onTile(key, m.inst);
+    m.mips.forEach((d, i) => upload(this.r, this.uL0.value, d, i, t.layer)); this.idx[key] = t.layer + 1; upload(this.r, this.uIdx.value, this.idx, 0); t.inst = this.keep ? this.keep(m.inst) : m.inst; t.small = null; this.onTile && this.onTile(key, t.inst);
   }
   dropTile(key, t) { this.idx[key] = 0; this.free.push(t.layer); this.tiles.delete(key); this.onDrop && this.onDrop(key); }
   evict() { const a = [...this.nodes.entries()].filter(e => !e[1].vis && e[1].k < 9).sort((x, y) => x[1].used - y[1].used); for (let i = 0; i < 140 && i < a.length; i++) { const n = a[i][1]; this.group.remove(n.mesh); n.mesh.geometry.dispose(); this.nodes.delete(a[i][0]); } }
